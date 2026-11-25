@@ -135,6 +135,30 @@ const ldJson = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <script is:inline>document.documentElement.classList.add('js');</script>
+  <script is:inline>
+    (function () {
+      // Аналитика выключена, пока ID не вписаны. Вписать: G-XXXXXXXXXX (Google Analytics) и токен Cloudflare Web Analytics.
+      var GA_ID = '';
+      var CF_TOKEN = '';
+      if (GA_ID) {
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', GA_ID);
+      }
+      if (CF_TOKEN) {
+        var c = document.createElement('script');
+        c.defer = true;
+        c.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        c.setAttribute('data-cf-beacon', JSON.stringify({ token: CF_TOKEN }));
+        document.head.appendChild(c);
+      }
+    })();
+  </script>
   <style is:global>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
