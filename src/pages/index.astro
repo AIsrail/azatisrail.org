@@ -59,7 +59,7 @@ const faqLd = {
 
   /* STATS */
   .stats { background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .stats-in { max-width: 1120px; margin: 0 auto; padding: 1.8rem 3rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .stats-in { max-width: 1120px; margin: 0 auto; padding: 1.8rem 3rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
   .stat b { display: block; font-family: var(--serif); font-size: 2rem; font-weight: 800; color: var(--ink); line-height: 1.1; }
   .stat span { font-size: 0.9rem; color: var(--ink-muted); }
 
@@ -106,6 +106,7 @@ const faqLd = {
   .post-card h3 { font-size: 1.15rem; line-height: 1.25; }
   .post-card p { font-size: 0.93rem; color: var(--ink-muted); line-height: 1.6; }
   .post-card .date { margin-top: auto; font-size: 0.82rem; color: var(--ink-muted); }
+  .post-card .thumb { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 0.5rem; }
   .cards4 .proj h3 { font-size: 1.2rem; }
 
   /* FAQ */
@@ -124,14 +125,13 @@ const faqLd = {
   /* FINAL CTA */
   .final { background: var(--grad); color: #fff; border-radius: 28px; padding: 3rem 2rem; text-align: center; margin: 1rem 0 4.5rem; position: relative; overflow: hidden; }
   .final h2 { color: #fff; margin-bottom: 0.6rem; }
-  .final p { color: rgba(255,255,255,.88); margin-bottom: 1.4rem; }
+  .final p { color: #fff; margin-bottom: 1.4rem; }
   .final .btn { background: #fff; border-color: #fff; color: var(--accent); }
   .final .btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
 
   @media (max-width: 1000px) {
     .hero-in { grid-template-columns: 1fr; padding-top: 3rem; }
     .cards4 { grid-template-columns: repeat(2, 1fr); }
-    .stats-in { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 768px) {
     .hero-in { padding: 2.5rem 1.25rem 3rem; }
@@ -140,6 +140,7 @@ const faqLd = {
     .stats-in, .gifts-in { padding-left: 1.25rem; padding-right: 1.25rem; }
     .cards4, .cards3, .gift-grid { grid-template-columns: 1fr; }
     .author { grid-template-columns: 1fr; }
+    .stats-in { grid-template-columns: 1fr; }
     .final { padding: 2.2rem 1.25rem; }
   }
 </style>
@@ -171,7 +172,6 @@ const faqLd = {
     <div class="stat"><b>18+ лет</b><span>опыта в фандрайзинге</span></div>
     <div class="stat"><b>$2.3 млн</b><span>привлечено финансирования</span></div>
     <div class="stat"><b>800+</b><span>экземпляров 1-го издания</span></div>
-    <div class="stat"><b>4 страны</b><span>ЦА, где книгу читают</span></div>
   </div>
 </div>
 
@@ -226,6 +226,7 @@ const faqLd = {
     <div class="cards3">
       {posts.map(p => (
         <a href={`/posts/${p.slug}/`} class="card post-card">
+          {p.data.image && <img class="thumb" src={p.data.image} alt="" width="1200" height="630" loading="lazy" />}
           <span class="tag">{tagLabels[p.data.tag] ?? p.data.tag}</span>
           <h3>{p.data.title}</h3>
           <p>{p.data.excerpt}</p>
@@ -277,7 +278,7 @@ const faqLd = {
   <section class="final">
     <h2>Начните с бесплатного путеводителя</h2>
     <p>Путеводитель по грантам и чек-лист с ответами на частые вопросы, на русском и кыргызском.</p>
-    <a data-track="guide_final" href="https://t.me/connect4faq/137" class="btn" target="_blank" rel="noopener">Получить путеводитель →</a>
+    <a data-track="guide_final" href="https://t.me/connect4faq/137" class="btn" target="_blank" rel="noopener">Бесплатный путеводитель →</a>
   </section>
 </div>
 </Base>
