@@ -1,7 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 
-const ORDER = 'https://forms.gle/H7iPyB8r7xd6uHg67';
+const ORDER_BOT = 'https://t.me/AI_CAbot';
+const ORDER_EMAIL = 'connect4fund@gmail.com';
+const ORDER_MAILTO = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent('Заказ книги')}`;
 const GUIDE = 'https://t.me/connect4faq/137';
 const CHECKLIST = 'https://t.me/connect4faq/78';
 const FUNDAN = 'https://fundan.cc';
@@ -64,7 +66,7 @@ const reviews = [
 
 const faq = [
   { q: 'Сколько стоит книга «Как привлечь денежный грант»?', a: 'Печатное издание (2-е переработанное и дополненное, 232 страницы) стоит 1 900 сом. Для организаций и групповых заказов от 10 экземпляров действуют скидки.' },
-  { q: 'Где купить книгу?', a: 'Заказать можно онлайн на этой странице через форму — доставка по всем регионам Кыргызстана.' },
+  { q: 'Где купить книгу?', a: 'Напишите в Telegram-бот @AI_CAbot или на почту connect4fund@gmail.com — доставка по всем регионам Кыргызстана.' },
   { q: 'Что за подарок от Fundan для покупателей книги?', a: 'Это возможность увидеть, какое финансирование доступно именно вам. Покупатели книги получают на fundan.cc бесплатный подбор 5 возможностей под свой проект (обычная цена — 200 сом): ИИ объясняет, почему каждая подходит, и подсказывает, с чего начать. Нужно отправить скрин чека об оплате книги в Telegram-бот и описать свою задачу.' },
   { q: 'Какие источники финансирования есть в каталоге книги?', a: 'В конце книги — каталог из более чем 120 источников и инструментов финансирования: 47 международных фондов и программ, 29 инвестиционных структур и программ акселерации, 12 местных грантовых возможностей в Кыргызстане, 11 инструментов льготного финансирования, 8 благотворительных фондов Кыргызстана и 12 платформ для поиска. Не все из них прямые грантодатели: часть даёт консультации, гарантии или помощь в привлечении инвестиций.' },
   { q: 'Для кого подходит руководство?', a: 'Для предпринимателей и стартапов, НКО и организаций, консультантов и тренеров, которые ищут финансирование или хотят научиться писать сильные проектные заявки.' },
@@ -117,7 +119,7 @@ const bookLd = {
   .hero h1 em { font-style: italic; color: var(--accent-light); display: block; }
   .hero-sub { font-size: 1.02rem; line-height: 1.8; color: rgba(241,250,244,0.72); max-width: 30rem; margin-bottom: 2.2rem; }
   .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1rem 1.6rem; margin-bottom: 2rem; }
-  .btn-gold { display: inline-flex; align-items: center; gap: 0.6rem; background: linear-gradient(135deg, #FFB020, #17623D); color: #0F2A1E; padding: 1.05rem 2rem; font-size: 0.84rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 10px 28px -10px rgba(192,136,88,0.7); }
+  .btn-gold { display: inline-flex; align-items: center; gap: 0.6rem; background: linear-gradient(135deg, #FFC857, #FFB020); color: #0F2A1E; padding: 1.05rem 2rem; font-size: 0.84rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 10px 28px -10px rgba(192,136,88,0.7); }
   .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -10px rgba(192,136,88,0.85); }
   .btn-gold small { font-family: var(--serif); font-size: 1.05rem; letter-spacing: 0; text-transform: none; font-weight: 600; opacity: 0.85; }
   .link-light { color: rgba(241,250,244,0.78); font-size: 0.86rem; text-decoration: none; border-bottom: 1px solid rgba(241,250,244,0.25); padding-bottom: 2px; transition: color 0.2s, border-color 0.2s; }
@@ -265,6 +267,7 @@ const bookLd = {
   .shop-row li:last-child { border-bottom: 0; }
   .shop-row li span { color: var(--ink-muted); font-size: 0.82rem; text-align: right; }
   .shop-row a { color: var(--accent); }
+  .shop-row a.btn-gold { color: #0F2A1E; text-transform: none; font-weight: 700; font-size: 0.95rem; }
   .free { background: var(--bg-card); border: 1px solid var(--border); padding: 2.4rem 2.2rem; }
   .free h3 { font-family: var(--serif); font-size: 1.7rem; font-weight: 500; line-height: 1.15; margin-bottom: 0.8rem; }
   .free p { font-size: 0.9rem; line-height: 1.75; color: var(--ink-muted); margin-bottom: 1.4rem; }
@@ -382,7 +385,7 @@ const bookLd = {
         <h1>Как привлечь денежный грант<em>в бизнес, стартап или проект</em></h1>
         <p class="hero-sub">Практическое руководство по фандрайзингу с авторской методологией «3 Дерева»®. 232 страницы практики для предпринимателей, НКО и консультантов Центральной Азии.</p>
         <div class="hero-cta">
-          <a data-track="order_book" href={ORDER} class="btn-gold" target="_blank" rel="noopener">Заказать книгу <small>1 900 сом</small></a>
+          <a data-track="order_book" href="#buy" class="btn-gold">Заказать книгу <small>1 900 сом</small></a>
           <a href="#inside" class="link-light">Посмотреть, что внутри ↓</a>
         </div>
         <p style="margin-top:0.9rem"><a data-track="sample_book_hero" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener" class="link-light">Читать первые страницы бесплатно →</a></p>
@@ -561,8 +564,9 @@ const bookLd = {
       <div class="shop">
         <div class="shop-row">
           <h3>Заказ с доставкой</h3>
-          <p>Печатное издание — <b>1 900 сом</b>. Заполните форму, и мы свяжемся для доставки: по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
-          <p style="margin-top:1rem"><a data-track="order_book" href={ORDER} class="btn-gold" target="_blank" rel="noopener">Заполнить форму заказа →</a></p>
+          <p>Печатное издание — <b>1 900 сом</b>. Напишите в Telegram-бот или на почту: укажите имя, город, сколько нужно экземпляров и как с вами связаться. Доставка по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
+          <p style="margin-top:1rem"><a data-track="order_book_tg" href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Заказать в Telegram: @AI_CAbot →</a></p>
+          <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
         </div>
         <div class="shop-row">
           <h3>Группам и организациям</h3>
@@ -638,10 +642,10 @@ const bookLd = {
     <div class="final-in">
       <div>
         <h2>Книга уже <em>в продаже — 1 900 сом</em></h2>
-        <p>Заполните форму — свяжемся для доставки. И не забудьте про подарок: 5 возможностей на Fundan по чеку.</p>
+        <p>Напишите в Telegram или на почту — договоримся о доставке. И не забудьте про подарок: 5 возможностей на Fundan по чеку.</p>
       </div>
       <div class="final-r">
-        <a data-track="order_book" href={ORDER} class="btn-gold" target="_blank" rel="noopener">Заказать книгу →</a>
+        <a data-track="order_book" href="#buy" class="btn-gold">Заказать книгу →</a>
         <a data-track="guide_book" href={GUIDE} class="link-light" target="_blank" rel="noopener">Бесплатный путеводитель ↗</a>
       </div>
     </div>
@@ -652,7 +656,7 @@ const bookLd = {
 <div class="sbar" id="sbar" aria-hidden="true">
   <div class="sbar-in">
     <div class="sbar-t">Как привлечь денежный грант<span>1 900 сом · в подарок 5 возможностей на Fundan и 1 проект через бота</span></div>
-    <a data-track="order_book" href={ORDER} class="btn-gold" target="_blank" rel="noopener" tabindex="-1">Заказать →</a>
+    <a data-track="order_book" href="#buy" class="btn-gold" tabindex="-1">Заказать →</a>
   </div>
 </div>
 
