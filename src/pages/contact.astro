@@ -57,6 +57,7 @@ import Base from '../layouts/Base.astro';
           </select>
         </div>
         <div class="fg"><label class="flbl">Запрос</label><textarea class="fc" name="message" placeholder="Опишите задачу или вопрос..."></textarea></div>
+        <label style="display:flex;gap:0.6rem;align-items:flex-start;margin-bottom:1rem;font-size:0.9rem;line-height:1.5"><input type="checkbox" name="consent" value="да" required style="margin-top:0.25rem" /><span>Даю <a href="/consent/" target="_blank">согласие на обработку персональных данных</a>. Как они обрабатываются — в <a href="/privacy/" target="_blank">политике конфиденциальности</a>.</span></label>
         <button type="submit" class="fsub">Отправить сообщение →</button>
       </form>
     </div>
