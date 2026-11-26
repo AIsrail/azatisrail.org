@@ -56,9 +56,6 @@ const faqLd = {
   .glass b { display: block; font-family: var(--serif); font-size: 1.7rem; font-weight: 800; line-height: 1; color: var(--accent); }
   .glass span { font-size: 0.8rem; color: var(--ink-muted); }
   .glass.g1 { left: -4%; top: 40px; animation: float 8s ease-in-out -2s infinite; }
-  .glass.g2 { right: -4%; top: 150px; animation: float 9s ease-in-out -4s infinite; }
-  .glass.g3 { left: 4%; bottom: 30px; animation: float 7.5s ease-in-out -1s infinite; }
-  .glass.g3 b { color: #C47F00; }
 
   /* STATS */
   .stats { background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
@@ -120,6 +117,10 @@ const faqLd = {
   .faq-item[open] summary::after { content: '−'; }
   .faq-item p { margin-top: 0.7rem; color: var(--ink-muted); }
 
+  .deeper { max-width: 1120px; margin: 0 auto 3.5rem; padding: 0 3rem; color: var(--ink-muted); font-size: 0.98rem; }
+  .deeper a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .deeper a:hover { text-decoration: underline; }
+
   /* FINAL CTA */
   .final { background: var(--grad); color: #fff; border-radius: 28px; padding: 3rem 2rem; text-align: center; margin: 1rem 0 4.5rem; position: relative; overflow: hidden; }
   .final h2 { color: #fff; margin-bottom: 0.6rem; }
@@ -136,8 +137,6 @@ const faqLd = {
     .hero-in { padding: 2.5rem 1.25rem 3rem; }
     .hero-stage { min-height: 400px; }
     .glass.g1 { left: -2%; top: 10px; }
-    .glass.g2 { right: -2%; top: 120px; }
-    .glass.g3 { left: 0; bottom: 10px; }
     .stats-in, .gifts-in { padding-left: 1.25rem; padding-right: 1.25rem; }
     .cards4, .cards3, .gift-grid { grid-template-columns: 1fr; }
     .author { grid-template-columns: 1fr; }
@@ -155,15 +154,13 @@ const faqLd = {
       <p class="hero-sub">Практическое руководство автора с 18-летним опытом: методология «3 Дерева»®, шаблоны, ИИ-промпты и каталог из более чем 120 источников финансирования. Для бизнеса, стартапов и НКО Центральной Азии.</p>
       <div class="hero-cta">
         <a data-track="guide_hero" href="https://t.me/connect4faq/137" class="btn btn-accent" target="_blank" rel="noopener">Бесплатный путеводитель →</a>
-        <a data-track="book_hero" href="/book" class="btn">Заказать книгу · 1 900 сом</a>
       </div>
       <p class="hero-note">Путеводитель по грантам и чек-лист — бесплатно, на русском и кыргызском.</p>
+      <p class="hero-note"><a data-track="book_hero" href="/book" class="all-link">Или заказать книгу · 1 900 сом →</a></p>
     </div>
     <div class="hero-stage">
       <div class="glass g1"><b>232</b><span>страницы практики</span></div>
       <div class="book-wrap"><img src="/book-cover.png" alt="Книга «Как привлечь денежный грант в бизнес, стартап или проект», 2-е издание" width="300" height="420" fetchpriority="high" /></div>
-      <div class="glass g2"><b>120+</b><span>источников в каталоге книги</span></div>
-      <div class="glass g3"><b>2 подарка</b><span>к каждой книге</span></div>
     </div>
   </div>
 </section>
@@ -179,39 +176,6 @@ const faqLd = {
 </div>
 
 <div class="wrap">
-
-  <!-- INSIDE -->
-  <section class="block reveal">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-tag">Что внутри</span>
-        <h2 class="block-title">Всё, чтобы подать <em>сильную заявку</em></h2>
-      </div>
-      <a href="/book" class="all-link">О книге →</a>
-    </div>
-    <div class="cards4">
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6z"/><path d="M12 13c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6z"/></svg></div>
-        <h3>Методология «3 Дерева»®</h3>
-        <p>Деревья проблем, целей и действий: как превратить идею в понятный проект.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg></div>
-        <h3>Проектирование по шагам</h3>
-        <p>От обоснования проблемы до бюджета, рисков и устойчивости. Чек-листы и шаблоны.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></div>
-        <h3>ИИ для фандрайзинга</h3>
-        <p>Инструменты и готовые промпты для проекта и бизнес-плана.</p>
-      </div>
-      <div class="card">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
-        <h3>Где искать финансирование</h3>
-        <p>Более 120 источников: международные фонды, инвесторы, льготные программы и возможности для Кыргызстана.</p>
-      </div>
-    </div>
-  </section>
 
   <!-- AUTHOR -->
   <section class="block reveal" style="padding-top:0">
@@ -250,36 +214,6 @@ const faqLd = {
 
 <div class="wrap">
 
-  <!-- NEXT STEPS -->
-  <section class="block reveal">
-    <div class="block-head">
-      <div class="block-head-left">
-        <span class="block-tag">Что дальше</span>
-        <h2 class="block-title">Углубиться: <em>курс, тренинги, ИИ</em></h2>
-      </div>
-    </div>
-    <div class="cards3">
-      <a href="/courses" class="card step">
-        <span class="tag">Курс</span>
-        <h3>Фандрайзинг с нуля до гранта</h3>
-        <p>Полная система поиска и привлечения финансирования: от психологии доноров до выигрышной заявки.</p>
-        <span class="more">Смотреть курс →</span>
-      </a>
-      <a href="/trainings" class="card step">
-        <span class="tag">Тренинги</span>
-        <h3>Живые тренинги и практикумы</h3>
-        <p>Для команд и организаций: разработка проектов и подготовка заявок на практике.</p>
-        <span class="more">Расписание →</span>
-      </a>
-      <a href="/book#gift" class="card step">
-        <span class="tag">ИИ-помощник</span>
-        <h3>Разработка проекта с ИИ</h3>
-        <p>Помощник проведёт от идеи до проектной заявки. Первый проект — в подарок читателям книги.</p>
-        <span class="more">Как получить →</span>
-      </a>
-    </div>
-  </section>
-
   <!-- BLOG -->
   <section class="block reveal" style="padding-top:0">
     <div class="block-head">
@@ -317,6 +251,9 @@ const faqLd = {
       <a href="https://connect4.pro/" target="_blank" rel="noopener" class="card post-card proj"><span class="tag">Сообщество</span><h3>connect4.pro</h3><p>Возможности и ресурсы для Центральной Азии: гранты, инвестиции, программы.</p></a>
     </div>
   </section>
+
+  <!-- DEEPER: one quiet line instead of a whole section -->
+  <p class="deeper">Углубиться: <a href="/courses">курс</a> · <a href="/trainings">тренинги</a> · <a href="/book#gift">ИИ-помощник</a></p>
 
   <!-- FAQ -->
   <section class="block reveal" id="faq" style="padding-top:0">
