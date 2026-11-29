@@ -118,6 +118,12 @@ const faqLd = {
   .faq-item[open] summary::after { content: '−'; }
   .faq-item p { margin-top: 0.7rem; color: var(--ink-muted); }
 
+  .faq-more > summary { cursor: pointer; list-style: none; padding: 1.1rem 0; color: var(--accent); font-weight: 600; }
+  .faq-more > summary::-webkit-details-marker { display: none; }
+  .faq-more[open] > summary { display: none; }
+  /* header button stays hidden while the same button is visible in the hero */
+  :global(.nav-cta.is-quiet) { visibility: hidden; }
+
   .deeper { max-width: 1120px; margin: 0 auto 3.5rem; padding: 0 3rem; color: var(--ink-muted); font-size: 0.98rem; }
   .deeper a { color: var(--accent); font-weight: 600; text-decoration: none; }
   .deeper a:hover { text-decoration: underline; }
@@ -265,12 +271,21 @@ const faqLd = {
       </div>
     </div>
     <div class="faq-list">
-      {faq.map(f => (
+      {faq.slice(0, 4).map(f => (
         <details class="faq-item">
           <summary>{f.q}</summary>
           <p>{f.a}</p>
         </details>
       ))}
+      <details class="faq-more">
+        <summary>Ещё {faq.length - 4} вопроса</summary>
+        {faq.slice(4).map(f => (
+          <details class="faq-item">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </details>
     </div>
   </section>
 
@@ -281,4 +296,12 @@ const faqLd = {
     <a data-track="guide_final" href="https://t.me/connect4faq/137" class="btn" target="_blank" rel="noopener">Бесплатный путеводитель →</a>
   </section>
 </div>
+
+<script>
+  const heroBtn = document.querySelector('.hero-cta .btn');
+  const navCta = document.querySelector('.nav-cta');
+  if (heroBtn && navCta && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => navCta.classList.toggle('is-quiet', e.isIntersecting)).observe(heroBtn);
+  }
+</script>
 </Base>

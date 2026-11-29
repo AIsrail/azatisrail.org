@@ -9,6 +9,9 @@ const courses = await getCollection('courses');
   .page-title { font-family: var(--serif); font-size: clamp(2rem,4vw,3rem); font-weight: 500; line-height: 1.1; }
   .page-title em { font-style: italic; color: var(--accent); }
   .page-desc { margin-top: 0.75rem; font-size: 0.95rem; color: var(--ink-muted); max-width: 540px; line-height: 1.75; }
+  .course-grid.one { grid-template-columns: 1fr; max-width: 640px; }
+  .course-grid.one .c-card { border-right: none; }
+  .c-more { color: var(--accent); font-weight: 600; font-size: 0.95rem; }
   .course-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; border: 1px solid var(--border); margin-top: 2rem; margin-bottom: 4rem; }
   .c-card { padding: 2rem; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 0.75rem; transition: background 0.22s; }
   .c-card:nth-child(3n) { border-right: none; }
@@ -27,7 +30,7 @@ const courses = await getCollection('courses');
     <h1 class="page-title">Онлайн <em>курсы</em></h1>
     <p class="page-desc">Структурированные курсы для самостоятельного изучения с видеоуроками, материалами и сертификатом.</p>
   </div>
-  <div class="course-grid">
+  <div class={`course-grid ${courses.length === 1 ? 'one' : ''}`}>
     {courses.map(c => (
       <a href={c.data.link ?? '#'} class="c-card" target={c.data.link ? '_blank' : undefined}>
         {c.data.badge && <span class={`c-badge ${c.data.isFeatured?'f':''}`}>{c.data.badge}</span>}
@@ -38,6 +41,7 @@ const courses = await getCollection('courses');
           {c.data.format && <span>{c.data.format}</span>}
           {c.data.price && <span class="c-price">{c.data.price}</span>}
         </div>
+        {c.data.link && <span class="c-more">Подробнее о курсе ↗</span>}
       </a>
     ))}
     {courses.length === 0 && <p style="padding:2rem;color:var(--ink-muted);grid-column:1/-1">Курсы появятся в ближайшее время.</p>}
