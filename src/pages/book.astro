@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 
-const ORDER_BOT = 'https://t.me/AI_CAbot';
+const ORDER_BOT = 'https://t.me/c4faq_bot?start=book';
 const ORDER_EMAIL = 'connect4fund@gmail.com';
 const ORDER_MAILTO = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent('Заказ книги')}`;
 const GUIDE = 'https://t.me/connect4faq/137';
@@ -66,7 +66,7 @@ const reviews = [
 
 const faq = [
   { q: 'Сколько стоит книга «Как привлечь денежный грант»?', a: 'Печатное издание (2-е переработанное и дополненное, 232 страницы) стоит 1 900 сом. Для организаций и групповых заказов от 10 экземпляров действуют скидки.' },
-  { q: 'Где купить книгу?', a: 'Напишите в Telegram-бот @AI_CAbot или на почту connect4fund@gmail.com — доставка по всем регионам Кыргызстана.' },
+  { q: 'Где купить книгу?', a: 'Напишите в Telegram-бот @c4faq_bot или на почту connect4fund@gmail.com — доставка по всем регионам Кыргызстана.' },
   { q: 'Что за подарок от Fundan для покупателей книги?', a: 'Это возможность увидеть, какое финансирование доступно именно вам. Покупатели книги получают на fundan.cc бесплатный подбор 5 возможностей под свой проект (обычная цена — 200 сом): ИИ объясняет, почему каждая подходит, и подсказывает, с чего начать. Нужно отправить скрин чека об оплате книги в Telegram-бот и описать свою задачу.' },
   { q: 'Какие источники финансирования есть в каталоге книги?', a: 'В конце книги — каталог из более чем 120 источников и инструментов финансирования: 47 международных фондов и программ, 29 инвестиционных структур и программ акселерации, 12 местных грантовых возможностей в Кыргызстане, 11 инструментов льготного финансирования, 8 благотворительных фондов Кыргызстана и 12 платформ для поиска. Не все из них прямые грантодатели: часть даёт консультации, гарантии или помощь в привлечении инвестиций.' },
   { q: 'Для кого подходит руководство?', a: 'Для предпринимателей и стартапов, НКО и организаций, консультантов и тренеров, которые ищут финансирование или хотят научиться писать сильные проектные заявки.' },
@@ -385,7 +385,7 @@ const bookLd = {
         <h1>Как привлечь денежный грант<em>в бизнес, стартап или проект</em></h1>
         <p class="hero-sub">Практическое руководство по фандрайзингу с авторской методологией «3 Дерева»®. 232 страницы практики для предпринимателей, НКО и консультантов Центральной Азии.</p>
         <div class="hero-cta">
-          <a data-track="order_book" href="#buy" class="btn-gold">Заказать книгу <small>1 900 сом</small></a>
+          <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Заказать книгу <small>1 900 сом</small></a>
           <a href="#inside" class="link-light">Посмотреть, что внутри ↓</a>
         </div>
         <p style="margin-top:0.9rem"><a data-track="sample_book_hero" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener" class="link-light">Читать первые страницы бесплатно →</a></p>
@@ -565,7 +565,7 @@ const bookLd = {
         <div class="shop-row">
           <h3>Заказ с доставкой</h3>
           <p>Печатное издание — <b>1 900 сом</b>. Напишите в Telegram-бот или на почту: укажите имя, город, сколько нужно экземпляров и как с вами связаться. Доставка по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
-          <p style="margin-top:1rem"><a data-track="order_book_tg" href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Заказать в Telegram: @AI_CAbot →</a></p>
+          <p style="margin-top:1rem"><a data-track="order_book_tg" href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Заказать в Telegram: @c4faq_bot →</a></p>
           <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
           <p style="margin-top:0.8rem;font-size:0.9rem">Условия заказа, доставки и возврата — в <a href="/oferta/">публичной оферте</a>. Как мы обращаемся с вашими данными — в <a href="/privacy/">политике конфиденциальности</a>.</p>
         </div>
@@ -646,7 +646,7 @@ const bookLd = {
         <p>Напишите в Telegram или на почту — договоримся о доставке. И не забудьте про подарок: 5 возможностей на Fundan по чеку.</p>
       </div>
       <div class="final-r">
-        <a data-track="order_book" href="#buy" class="btn-gold">Заказать книгу →</a>
+        <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Заказать книгу →</a>
         <a data-track="guide_book" href={GUIDE} class="link-light" target="_blank" rel="noopener">Бесплатный путеводитель ↗</a>
       </div>
     </div>
@@ -657,7 +657,7 @@ const bookLd = {
 <div class="sbar" id="sbar" aria-hidden="true">
   <div class="sbar-in">
     <div class="sbar-t">Как привлечь денежный грант<span>1 900 сом · в подарок 5 возможностей на Fundan и 1 проект через бота</span></div>
-    <a data-track="order_book" href="#buy" class="btn-gold" tabindex="-1">Заказать →</a>
+    <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold" tabindex="-1">Заказать →</a>
   </div>
 </div>
 
