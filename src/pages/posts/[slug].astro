@@ -9,6 +9,10 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content, headings } = await post.render();
+// Facebook и Telegram не показывают SVG в превью: берём PNG с тем же именем, а если его нет — общую картинку сайта.
+const shareImage = post.data.image?.replace(/\.svg$/, '.png');
+const pngFiles = Object.keys(import.meta.glob('/public/post-images/*.png'));
+const ogImage = shareImage && (!post.data.image?.endsWith('.svg') || pngFiles.includes(`/public${shareImage}`)) ? shareImage : '/og-image.jpg';
 const tagLabels: Record<string,string> = { fundraising:'Фандрайзинг', ngo:'НКО', business:'Бизнес', acceleration:'Акселерация', management:'Управление', other:'Разное', book:'Книга', about:'Об авторе', fundan:'Fundan' };
 
 const toc = headings.filter(h => h.depth === 2);
@@ -39,7 +43,7 @@ const icons: Record<string, string> = {
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
 ---
-<Base title={post.data.title} description={post.data.excerpt} type="article" jsonLd={{ '@type': 'BlogPosting', headline: post.data.title, description: post.data.excerpt, datePublished: post.data.date, inLanguage: 'ru', url: `https://azatisrail.org/posts/${post.slug}/`, author: { '@id': 'https://azatisrail.org/#person' }, publisher: { '@id': 'https://azatisrail.org/#person' }, mainEntityOfPage: `https://azatisrail.org/posts/${post.slug}/`, image: `https://azatisrail.org/og-image.jpg` }}>
+<Base title={post.data.title} description={post.data.excerpt} type="article" image={ogImage} jsonLd={{ '@type': 'BlogPosting', headline: post.data.title, description: post.data.excerpt, datePublished: post.data.date, inLanguage: 'ru', url: `https://azatisrail.org/posts/${post.slug}/`, author: { '@id': 'https://azatisrail.org/#person' }, publisher: { '@id': 'https://azatisrail.org/#person' }, mainEntityOfPage: `https://azatisrail.org/posts/${post.slug}/`, image: `https://azatisrail.org${ogImage}` }}>
 <style>
   .post-header { padding: 3rem 0 2.5rem; border-bottom: 1px solid var(--border); }
   .post-back { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--ink-muted); text-decoration: none; margin-bottom: 2rem; transition: color 0.2s; }
