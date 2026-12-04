@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="t">
+  <title id="t">Два телефона: в мессенджере просят срочно денег, правильный ответ — перезвонить на известный номер</title>
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F2A1E" flood-opacity="0.14"/></filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1F7A4D"/></marker>
+  </defs>
+  <rect width="1200" height="400" rx="20" fill="#F7FBF4"/>
+
+  <!-- phone 1 -->
+  <g filter="url(#sh)"><rect x="90" y="30" width="250" height="340" rx="30" fill="#fff" stroke="#D6E6DA" stroke-width="3"/></g>
+  <rect x="190" y="44" width="50" height="8" rx="4" fill="#D6E6DA"/>
+  <rect x="112" y="90" width="206" height="96" rx="18" fill="#FBE3E0" stroke="#E5675E" stroke-width="2"/>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#0F2A1E">
+    <text x="130" y="128">Срочно нужны</text>
+    <text x="130" y="160">деньги!</text>
+  </g>
+  <text x="215" y="226" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" fill="#0F2A1E" opacity="0.65" text-anchor="middle">«родственник» в чате</text>
+  <path d="M215 246 L248 308 H182 Z" fill="#FFB020" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <text x="215" y="296" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#0F2A1E" text-anchor="middle">!</text>
+
+  <!-- arrow -->
+  <path d="M365 200 H 465" stroke="#1F7A4D" stroke-width="4" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+
+  <!-- phone 2 -->
+  <g filter="url(#sh)"><rect x="490" y="30" width="250" height="340" rx="30" fill="#fff" stroke="#D6E6DA" stroke-width="3"/></g>
+  <rect x="590" y="44" width="50" height="8" rx="4" fill="#D6E6DA"/>
+  <rect x="512" y="90" width="206" height="96" rx="18" fill="#EAF4EC" stroke="#1F7A4D" stroke-width="2"/>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" font-weight="600" fill="#0F2A1E">
+    <text x="530" y="128">Перезвоню</text>
+    <text x="530" y="160">на твой номер</text>
+  </g>
+  <circle cx="615" cy="270" r="48" fill="#1F7A4D"/>
+  <path d="M598 248 C598 252 602 262 612 272 C622 282 632 286 636 286 L644 278 L632 270 L626 274 C622 272 616 266 614 262 L618 256 L610 244 Z" fill="#fff"/>
+  <path d="M652 238 L660 246 L676 226" fill="none" stroke="#3DBE86" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- message -->
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" fill="#0F2A1E">
+    <text x="830" y="150" font-size="34" font-weight="700">Голос можно</text>
+    <text x="830" y="196" font-size="34" font-weight="700">подделать</text>
+    <text x="830" y="242" font-size="34" font-weight="700" fill="#1F7A4D">за минуту.</text>
+    <text x="830" y="292" font-size="21" opacity="0.75">Проверяйте по номеру,</text>
+    <text x="830" y="320" font-size="21" opacity="0.75">который знаете сами.</text>
+  </g>
+</svg>

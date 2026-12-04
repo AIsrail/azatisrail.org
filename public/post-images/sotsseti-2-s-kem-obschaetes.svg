@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="t">
+  <title id="t">Соцсеть как площадь: слева знакомые, справа тролль и бот, которых нужно заблокировать</title>
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F2A1E" flood-opacity="0.14"/></filter>
+    <g id="av">
+      <circle r="44" fill="#fff" stroke="#D6E6DA" stroke-width="3"/>
+      <circle cy="-10" r="15" fill="#1F7A4D" opacity="0.8"/>
+      <path d="M-26 28 C-26 6 26 6 26 28 Z" fill="#1F7A4D" opacity="0.8"/>
+    </g>
+    <g id="blk">
+      <circle r="28" fill="#fff" stroke="#D9443B" stroke-width="6"/>
+      <path d="M-19 19 L19 -19" stroke="#D9443B" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="1200" height="400" rx="20" fill="#F7FBF4"/>
+
+  <!-- friends -->
+  <g filter="url(#sh)">
+    <use xlink:href="#av" x="120" y="190"/>
+    <use xlink:href="#av" x="250" y="190"/>
+    <use xlink:href="#av" x="380" y="190"/>
+    <use xlink:href="#av" x="510" y="190"/>
+  </g>
+  <path d="M85 270 H545" stroke="#1F7A4D" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+  <text x="315" y="312" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="24" font-weight="600" fill="#1F7A4D" text-anchor="middle">знакомые и друзья</text>
+
+  <!-- divider -->
+  <path d="M640 60 V340" stroke="#D6E6DA" stroke-width="3" stroke-dasharray="10 10" stroke-linecap="round"/>
+
+  <!-- troll -->
+  <g filter="url(#sh)">
+    <circle cx="790" cy="190" r="62" fill="#FBE3E0" stroke="#E5675E" stroke-width="4"/>
+    <circle cx="790" cy="178" r="22" fill="#E5675E"/>
+    <path d="M748 238 C748 208 832 208 832 238 Z" fill="#E5675E"/>
+    <path d="M772 170 L788 176 M808 170 L792 176" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M778 192 Q790 184 802 192" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g>
+  <use xlink:href="#blk" x="835" y="235"/>
+  <text x="790" y="312" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="24" font-weight="600" fill="#D9443B" text-anchor="middle">тролль</text>
+
+  <!-- bot -->
+  <g filter="url(#sh)">
+    <circle cx="990" cy="190" r="62" fill="#FFF3D6" stroke="#FFB020" stroke-width="4"/>
+    <rect x="958" y="170" width="64" height="48" rx="12" fill="#FFB020"/>
+    <circle cx="975" cy="192" r="7" fill="#fff"/>
+    <circle cx="1005" cy="192" r="7" fill="#fff"/>
+    <path d="M977 208 H1003" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M990 170 V156" stroke="#FFB020" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="990" cy="152" r="6" fill="#FFB020"/>
+  </g>
+  <use xlink:href="#blk" x="1035" y="235"/>
+  <text x="990" y="312" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="24" font-weight="600" fill="#B27300" text-anchor="middle">бот</text>
+
+  <text x="890" y="362" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="22" fill="#0F2A1E" text-anchor="middle" opacity="0.75">не спорьте, блокируйте</text>
+</svg>

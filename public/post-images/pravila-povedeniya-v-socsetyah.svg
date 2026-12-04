@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="t">
+  <title id="t">10 правил поведения в соцсетях: щит с галочкой в окружении людей, среди которых один подозрительный</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F7A4D"/><stop offset="1" stop-color="#3DBE86"/></linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0F2A1E" flood-opacity="0.16"/></filter>
+    <g id="av">
+      <circle r="44" fill="#fff" stroke="#D6E6DA" stroke-width="3"/>
+      <circle cy="-10" r="15" fill="#1F7A4D" opacity="0.8"/>
+      <path d="M-26 28 C-26 6 26 6 26 28 Z" fill="#1F7A4D" opacity="0.8"/>
+    </g>
+  </defs>
+  <rect width="1200" height="630" fill="#F7FBF4"/>
+  <g filter="url(#blur)" opacity="0.55">
+    <circle cx="130" cy="90" r="170" fill="#5BD6A0"/>
+    <circle cx="1090" cy="560" r="190" fill="#3DBE86"/>
+    <circle cx="640" cy="40" r="100" fill="#FFB020" opacity="0.4"/>
+  </g>
+
+  <!-- title -->
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif">
+    <text x="70" y="270" font-size="92" font-weight="700" fill="#0F2A1E">10 правил</text>
+    <text x="70" y="340" font-size="50" font-weight="600" fill="#1F7A4D">поведения в соцсетях</text>
+    <text x="70" y="410" font-size="28" fill="#0F2A1E" opacity="0.75">для сохранения нервов и данных</text>
+  </g>
+
+  <!-- connector lines -->
+  <g stroke="#1F7A4D" stroke-width="3" stroke-linecap="round" opacity="0.4" fill="none">
+    <path d="M800 190 L860 250"/>
+    <path d="M1090 190 L1000 250"/>
+    <path d="M790 450 L870 400"/>
+    <path d="M1100 450 L1000 400"/>
+  </g>
+
+  <!-- people around -->
+  <g filter="url(#sh)">
+    <use xlink:href="#av" x="770" y="160"/>
+    <use xlink:href="#av" x="1120" y="150"/>
+    <use xlink:href="#av" x="760" y="480"/>
+  </g>
+  <!-- suspicious one -->
+  <g filter="url(#sh)">
+    <circle cx="1120" cy="470" r="44" fill="#FBE3E0" stroke="#E5675E" stroke-width="3"/>
+    <circle cx="1120" cy="460" r="15" fill="#E5675E"/>
+    <path d="M1094 498 C1094 476 1146 476 1146 498 Z" fill="#E5675E"/>
+    <path d="M1108 454 L1118 458 M1132 454 L1122 458" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g>
+    <path d="M1150 410 L1180 462 H1120 Z" fill="#FFB020" stroke="#fff" stroke-width="3" stroke-linejoin="round" transform="translate(-6 -22)"/>
+    <text x="1144" y="432" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#0F2A1E" text-anchor="middle">!</text>
+  </g>
+
+  <!-- shield -->
+  <g filter="url(#sh)">
+    <path d="M930 150 L1050 195 V315 C1050 395 995 450 930 478 C865 450 810 395 810 315 V195 Z" fill="url(#g)"/>
+  </g>
+  <path d="M930 150 L1050 195 V315 C1050 395 995 450 930 478 C865 450 810 395 810 315 V195 Z" fill="none" stroke="#fff" stroke-width="4" opacity="0.55"/>
+  <path d="M872 318 L914 360 L990 270" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

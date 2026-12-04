@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="t">
+  <title id="t">Кто увидит пост: круги от родных в центре до всего мира снаружи</title>
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F2A1E" flood-opacity="0.14"/></filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1F7A4D"/></marker>
+  </defs>
+  <rect width="1200" height="400" rx="20" fill="#F7FBF4"/>
+
+  <!-- post card -->
+  <g filter="url(#sh)"><rect x="70" y="80" width="290" height="240" rx="22" fill="#fff" stroke="#D6E6DA" stroke-width="2"/></g>
+  <circle cx="118" cy="128" r="22" fill="#EAF4EC"/>
+  <circle cx="118" cy="122" r="8" fill="#1F7A4D"/>
+  <path d="M104 142 C104 130 132 130 132 142 Z" fill="#1F7A4D"/>
+  <rect x="152" y="116" width="120" height="10" rx="5" fill="#D6E6DA"/>
+  <rect x="152" y="134" width="80" height="9" rx="4.5" fill="#EAF4EC"/>
+  <rect x="92" y="170" width="246" height="100" rx="12" fill="#EAF4EC"/>
+  <path d="M92 258 L150 208 L196 244 L240 200 L338 258 V270 H92 Z" fill="#9BDDBB"/>
+  <circle cx="300" cy="196" r="12" fill="#FFB020"/>
+  <rect x="92" y="284" width="150" height="10" rx="5" fill="#D6E6DA"/>
+
+  <!-- question + arrow -->
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif">
+    <text x="475" y="178" font-size="26" font-weight="700" fill="#0F2A1E" text-anchor="middle">Кто это увидит?</text>
+  </g>
+  <path d="M380 200 H 565" stroke="#1F7A4D" stroke-width="4" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+
+  <!-- audience rings -->
+  <circle cx="760" cy="200" r="170" fill="#EAF4EC" stroke="#1F7A4D" stroke-width="2"/>
+  <circle cx="760" cy="200" r="125" fill="#CDEBD8" stroke="#1F7A4D" stroke-width="2"/>
+  <circle cx="760" cy="200" r="80" fill="#9BDDBB" stroke="#1F7A4D" stroke-width="2"/>
+  <circle cx="760" cy="200" r="42" fill="#1F7A4D"/>
+  <text x="760" y="207" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="600" fill="#fff" text-anchor="middle">родные</text>
+
+  <!-- leader lines to labels -->
+  <g stroke="#1F7A4D" stroke-width="2" fill="none" opacity="0.7">
+    <path d="M830 70 H975"/>
+    <path d="M843 140 H975"/>
+    <path d="M820 210 H975"/>
+  </g>
+  <g fill="#1F7A4D">
+    <circle cx="830" cy="70" r="5"/>
+    <circle cx="843" cy="140" r="5"/>
+    <circle cx="820" cy="210" r="5"/>
+  </g>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="24" font-weight="600" fill="#0F2A1E">
+    <text x="990" y="78">весь мир</text>
+    <text x="990" y="148">друзья друзей</text>
+    <text x="990" y="218">друзья</text>
+  </g>
+</svg>
