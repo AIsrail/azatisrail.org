@@ -2,6 +2,7 @@
 title: "Откуда взялся Fundan"
 date: "2026-09-29"
 tag: fundraising
+image: /post-images/istoriya-fundan.svg
 excerpt: "Fundan.cc — платформа для поиска источников финансирования для бизнеса, НКО и стартапов ЦА."
 ---
 
