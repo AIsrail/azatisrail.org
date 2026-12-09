@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="t">
+  <title id="t">Как работает телеграм бот: сообщение попадает к боту, бот отвечает по скрипту или через ИИ</title>
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F2A1E" flood-opacity="0.14"/></filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1F7A4D"/></marker>
+  </defs>
+  <rect width="1200" height="400" rx="20" fill="#F7FBF4"/>
+
+  <!-- user message -->
+  <g filter="url(#sh)"><rect x="60" y="130" width="250" height="140" rx="22" fill="#fff" stroke="#D6E6DA" stroke-width="3"/></g>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" fill="#0F2A1E">
+    <text x="185" y="185" font-size="24" font-weight="600" text-anchor="middle">Человек пишет</text>
+    <text x="185" y="220" font-size="20" opacity="0.7" text-anchor="middle">«Это не мошенники?»</text>
+  </g>
+
+  <path d="M325 200 H 430" stroke="#1F7A4D" stroke-width="4" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+
+  <!-- bot -->
+  <g filter="url(#sh)"><circle cx="520" cy="200" r="88" fill="#1F7A4D"/></g>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" fill="#fff" text-anchor="middle">
+    <text x="520" y="194" font-size="26" font-weight="700">Бот</text>
+    <text x="520" y="226" font-size="18" opacity="0.9">в Telegram</text>
+  </g>
+
+  <path d="M615 200 H 720" stroke="#1F7A4D" stroke-width="4" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+
+  <!-- two ways -->
+  <g filter="url(#sh)"><rect x="740" y="70" width="400" height="110" rx="20" fill="#EAF4EC" stroke="#1F7A4D" stroke-width="2"/></g>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" fill="#0F2A1E">
+    <text x="770" y="115" font-size="26" font-weight="700">Скрипт</text>
+    <text x="770" y="150" font-size="20" opacity="0.75">готовые ответы на ключевые слова</text>
+  </g>
+  <g filter="url(#sh)"><rect x="740" y="220" width="400" height="110" rx="20" fill="#fff" stroke="#9BDDBB" stroke-width="3"/></g>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" fill="#0F2A1E">
+    <text x="770" y="265" font-size="26" font-weight="700">ИИ</text>
+    <text x="770" y="300" font-size="20" opacity="0.75">умнее, но обычно платный</text>
+  </g>
+</svg>

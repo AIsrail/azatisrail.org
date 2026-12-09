@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="t">
+  <title id="t">Создание бота в Telegram: открыть BotFather, команда /newbot, получить токен</title>
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F2A1E" flood-opacity="0.14"/></filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1F7A4D"/></marker>
+  </defs>
+  <rect width="1200" height="400" rx="20" fill="#F7FBF4"/>
+
+  <g filter="url(#sh)">
+    <rect x="60" y="90" width="300" height="220" rx="22" fill="#fff" stroke="#D6E6DA" stroke-width="3"/>
+    <rect x="450" y="90" width="300" height="220" rx="22" fill="#fff" stroke="#D6E6DA" stroke-width="3"/>
+    <rect x="840" y="90" width="300" height="220" rx="22" fill="#EAF4EC" stroke="#1F7A4D" stroke-width="2"/>
+  </g>
+  <path d="M365 200 H 440" stroke="#1F7A4D" stroke-width="4" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+  <path d="M755 200 H 830" stroke="#1F7A4D" stroke-width="4" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif" fill="#0F2A1E">
+    <circle cx="110" cy="140" r="26" fill="#1F7A4D"/>
+    <text x="110" y="150" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <text x="150" y="150" font-size="24" font-weight="700">Найдите</text>
+    <text x="90" y="200" font-size="26" font-weight="700" fill="#1F7A4D">@BotFather</text>
+    <text x="90" y="245" font-size="20" opacity="0.75">Это официальный бот</text>
+    <text x="90" y="272" font-size="20" opacity="0.75">для создания ботов</text>
+
+    <circle cx="500" cy="140" r="26" fill="#1F7A4D"/>
+    <text x="500" y="150" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <text x="540" y="150" font-size="24" font-weight="700">Отправьте</text>
+    <text x="480" y="200" font-size="30" font-weight="700" fill="#1F7A4D">/newbot</text>
+    <text x="480" y="245" font-size="20" opacity="0.75">Придумайте имя и адрес,</text>
+    <text x="480" y="272" font-size="20" opacity="0.75">адрес заканчивается на bot</text>
+
+    <circle cx="890" cy="140" r="26" fill="#1F7A4D"/>
+    <text x="890" y="150" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    <text x="930" y="150" font-size="24" font-weight="700">Сохраните</text>
+    <text x="870" y="200" font-size="30" font-weight="700" fill="#1F7A4D">токен</text>
+    <text x="870" y="245" font-size="20" opacity="0.75">Это ключ от бота.</text>
+    <text x="870" y="272" font-size="20" opacity="0.75">Никому его не показывайте</text>
+  </g>
+</svg>
