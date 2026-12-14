@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="t">
+  <title id="t">Как не попасться мошенникам: берегите свой проект и бизнес-план</title>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F7A4D"/><stop offset="1" stop-color="#3DBE86"/></linearGradient>
+  <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter></defs>
+  <rect width="1200" height="630" fill="#F7FBF4"/>
+  <g filter="url(#blur)" opacity="0.55"><circle cx="1090" cy="90" r="170" fill="#5BD6A0"/><circle cx="1100" cy="590" r="190" fill="#3DBE86"/><circle cx="640" cy="40" r="90" fill="#FFB020" opacity="0.4"/></g>
+  <rect x="80" y="110" width="180" height="52" rx="26" fill="#EAF4EC" stroke="#1F7A4D" stroke-width="2"/>
+  <text x="170" y="145" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="2" fill="#1F7A4D" text-anchor="middle">БИЗНЕС</text>
+  <g font-family="Segoe UI, Arial, Helvetica, sans-serif">
+  <text x="80" y="230" font-size="60" font-weight="700" fill="#0F2A1E">Как не попасться</text>
+  <text x="80" y="303" font-size="60" font-weight="700" fill="#0F2A1E">мошенникам: берегите свой</text>
+  <text x="80" y="376" font-size="60" font-weight="700" fill="#0F2A1E">проект и бизнес-план</text>
+  </g>
+  <rect x="80" y="560" width="1040" height="6" rx="3" fill="url(#g)"/>
+  <text x="80" y="600" font-family="Segoe UI, Arial, sans-serif" font-size="26" fill="#0F2A1E" opacity="0.65">azatisrail.org</text>
+  <circle cx="1080" cy="300" r="90" fill="url(#g)" opacity="0.9"/>
+  <path d="M1040 300 L1068 328 L1122 270" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
