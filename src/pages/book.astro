@@ -8,6 +8,9 @@ const GUIDE = 'https://t.me/connect4faq/137';
 const CHECKLIST = 'https://t.me/connect4faq/78';
 const FUNDAN = 'https://fundan.cc';
 const WHATSAPP = 'https://wa.me/996702271827';
+// Акция: бесплатная доставка по КР по 10 января включительно (время Бишкека)
+const PROMO_END = '2027-01-10T23:59:59+06:00';
+const promo = Date.now() <= Date.parse(PROMO_END);
 
 const videos = [
   { id: 'eLf2Wqho2HE', title: 'Грант на бизнес или проект: книга, которая реально помогает' },
@@ -66,7 +69,7 @@ const reviews = [
 
 const faq = [
   { q: 'Сколько стоит книга «Как привлечь денежный грант»?', a: 'Печатное издание (2-е переработанное и дополненное, 232 страницы) стоит 1 900 сом. Для организаций и групповых заказов от 5 экземпляров действуют скидки.' },
-  { q: 'Где купить книгу?', a: 'Напишите в Telegram-бот @c4faq_bot или на почту connect4fund@gmail.com — доставка по всем регионам Кыргызстана.' },
+  { q: 'Где купить книгу?', a: 'Напишите в Telegram-бот @c4faq_bot или на почту connect4fund@gmail.com — доставка по всем регионам Кыргызстана. Для заказов по 10 января 2027 года включительно доставка по Кыргызстану бесплатная.' },
   { q: 'Что за подарок от Fundan для покупателей книги?', a: 'Это возможность увидеть, какое финансирование доступно именно вам. Покупатели книги получают на fundan.cc бесплатный подбор 5 возможностей под свой проект (обычная цена — 200 сом): ИИ объясняет, почему каждая подходит, и подсказывает, с чего начать. Нужно отправить скрин чека об оплате книги в Telegram-бот и описать свою задачу.' },
   { q: 'Какие источники финансирования есть в каталоге книги?', a: 'В конце книги — каталог из более чем 120 источников и инструментов финансирования: 47 международных фондов и программ, 29 инвестиционных структур и программ акселерации, 12 местных грантовых возможностей в Кыргызстане, 11 инструментов льготного финансирования, 8 благотворительных фондов Кыргызстана и 12 платформ для поиска. Не все из них прямые грантодатели: часть даёт консультации, гарантии или помощь в привлечении инвестиций.' },
   { q: 'Для кого подходит руководство?', a: 'Для предпринимателей и стартапов, НКО и организаций, консультантов и тренеров, которые ищут финансирование или хотят научиться писать сильные проектные заявки.' },
@@ -140,6 +143,12 @@ const bookLd = {
   .hstat + .hstat { padding-left: 1.6rem; border-left: 1px solid rgba(241,250,244,0.14); }
   .hstat b { display: block; font-family: var(--serif); font-size: 2.5rem; font-weight: 500; color: #F4FBF6; line-height: 1; }
   .hstat span { display: block; margin-top: 0.45rem; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(241,250,244,0.55); }
+
+  .hero-promo { display: inline-block; margin: -1rem 0 0.8rem; padding: 0.55rem 0.9rem; border: 1px solid #FFC857; color: #FFD98A; font-size: 0.9rem; line-height: 1.4; font-weight: 500; }
+  .hero-note { max-width: 30rem; margin-bottom: 0.9rem; font-size: 0.86rem; line-height: 1.55; color: rgba(241,250,244,0.85); }
+  .hero-sample { margin-bottom: 1.4rem; }
+  .hero-mcover { display: none; }
+  .sbar-promo { display: block; font-style: normal; font-size: 0.72rem; color: #FFD98A; }
 
   /* GIFT BAND */
   .gband { display: block; background: linear-gradient(100deg, #5BD6A0, #1F7A4D 55%, #FFB020); color: #0F2A1E; text-decoration: none; transition: filter 0.2s; }
@@ -338,6 +347,12 @@ const bookLd = {
     .bk-section { padding: 3.75rem 0; }
     .bk-title { margin-bottom: 2rem; }
     .hero-grid { grid-template-columns: 1fr; gap: 2.5rem; padding: 3rem 0 2.5rem; }
+    .hero-text { display: flex; flex-direction: column; align-items: flex-start; }
+    .hero-text .hero-eyebrow { margin-bottom: 1rem; }
+    .hero-mcover { display: block; align-self: center; height: 190px; width: auto; margin-bottom: 1.2rem; box-shadow: 0 20px 36px -16px rgba(0,0,0,0.75); }
+    .hero-cta { margin-bottom: 1.6rem; width: 100%; gap: 0.8rem; }
+    .hero-sub { order: 1; margin-bottom: 1.4rem; }
+    .hero-sample, .hero-gift { order: 1; }
     .hero-photo { padding: 0 0 1rem 1rem; }
     .hero-photo::before { inset: 1rem 1rem 0 0; }
     .hero-stats { grid-template-columns: repeat(2, 1fr); }
@@ -380,16 +395,18 @@ const bookLd = {
 <section class="hero" id="top">
   <div class="bk-wrap">
     <div class="hero-grid">
-      <div>
+      <div class="hero-text">
         <span class="hero-eyebrow">2-е издание · 2026 · уже в продаже</span>
         <h1>Как привлечь денежный грант<em>в бизнес, стартап или проект</em></h1>
+        <img class="hero-mcover" src="/book-photos/cover-front.webp" alt="Обложка книги «Как привлечь денежный грант»" width="784" height="1200" loading="lazy" />
         <p class="hero-sub">Практическое руководство по фандрайзингу с авторской методологией «3 Дерева»®. 232 страницы практики для предпринимателей, НКО и консультантов Центральной Азии.</p>
         <div class="hero-cta">
           <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Заказать книгу <small>1 900 сом</small></a>
           <a href="#inside" class="link-light">Посмотреть, что внутри ↓</a>
         </div>
-        <p style="margin-top:-0.9rem;margin-bottom:0.4rem;max-width:30rem;font-size:0.86rem;line-height:1.55;color:rgba(241,250,244,0.85)">В боте напишите: «Хочу приобрести книгу», ваш город и сколько нужно экземпляров. Если бот попросит чек, это сообщение для тех, кто уже купил книгу.</p>
-        <p style="margin-top:0.9rem"><a data-track="sample_book_hero" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener" class="link-light">Читать первые страницы бесплатно →</a></p>
+        {promo && <p class="hero-promo" data-promo>Акция: доставка по Кыргызстану бесплатно до 10 января</p>}
+        <p class="hero-note">Напишите боту «Хочу книгу», свой город и сколько нужно экземпляров. Чек понадобится после покупки, для подарков.</p>
+        <p class="hero-sample"><a data-track="sample_book_hero" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener" class="link-light">Читать первые страницы бесплатно →</a></p>
         <a href="#gift" class="hero-gift">
           <svg class="bk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
           <span><b>Два подарка читателям:</b> 5 возможностей финансирования на Fundan (обычно 200 сом) и 1 бесплатная разработка проекта через бота — по чеку об оплате книги</span>
@@ -565,9 +582,10 @@ const bookLd = {
       <div class="shop">
         <div class="shop-row">
           <h3>Заказ с доставкой</h3>
+          {promo && <p data-promo style="margin-bottom:0.7rem"><b>Акция: для заказов по 10 января включительно доставка по всему Кыргызстану бесплатная.</b></p>}
           <p>Печатное издание — <b>1 900 сом</b>. Напишите в Telegram-бот или на почту: укажите имя, город, сколько нужно экземпляров и как с вами связаться. Доставка по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
           <p style="margin-top:1rem"><a data-track="order_book_tg" href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Заказать в Telegram: @c4faq_bot →</a></p>
-          <p style="margin-top:0.8rem;font-size:0.9rem">В боте напишите: «Хочу приобрести книгу», ваш город и сколько нужно экземпляров. Если бот попросит чек, это сообщение для тех, кто уже купил книгу.</p>
+          <p style="margin-top:0.8rem;font-size:0.9rem">Напишите боту «Хочу книгу», свой город и сколько нужно экземпляров. Чек понадобится после покупки, для подарков.</p>
           <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
           <p style="margin-top:0.8rem;font-size:0.9rem">Условия заказа, доставки и возврата — в <a href="/oferta/">публичной оферте</a>. Как мы обращаемся с вашими данными — в <a href="/privacy/">политике конфиденциальности</a>.</p>
         </div>
@@ -645,7 +663,7 @@ const bookLd = {
     <div class="final-in">
       <div>
         <h2>Книга уже <em>в продаже — 1 900 сом</em></h2>
-        <p>Напишите в Telegram или на почту — договоримся о доставке. И не забудьте про подарок: 5 возможностей на Fundan по чеку.</p>
+        <p>Напишите в Telegram или на почту — договоримся о доставке. {promo && <b data-promo>До 10 января доставка по Кыргызстану бесплатно. </b>}И не забудьте про подарок: 5 возможностей на Fundan по чеку.</p>
       </div>
       <div class="final-r">
         <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Заказать книгу →</a>
@@ -658,10 +676,14 @@ const bookLd = {
 <!-- STICKY BAR -->
 <div class="sbar" id="sbar" aria-hidden="true">
   <div class="sbar-in">
-    <div class="sbar-t">Как привлечь денежный грант<span>1 900 сом · в подарок 5 возможностей на Fundan и 1 проект через бота</span></div>
+    <div class="sbar-t">Как привлечь денежный грант<span>1 900 сом · в подарок 5 возможностей на Fundan и 1 проект через бота</span>{promo && <em class="sbar-promo" data-promo>Доставка бесплатно до 10 января</em>}</div>
     <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold" tabindex="-1">Заказать →</a>
   </div>
 </div>
+
+<script is:inline define:vars={{ PROMO_END }}>
+  if (Date.now() > Date.parse(PROMO_END)) document.querySelectorAll('[data-promo]').forEach(function (e) { e.remove(); });
+</script>
 
 <dialog class="lb" id="lb"><button aria-label="Закрыть">×</button><img alt="" /></dialog>
 
