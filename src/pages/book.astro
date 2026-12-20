@@ -1,7 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 
-const ORDER_BOT = 'https://t.me/c4faq_bot?start=book';
+// Кнопка «Хочу книгу»: Telegram открывает бота с готовым текстом, остаётся нажать «Отправить»
+const ORDER_BOT = `https://t.me/c4faq_bot?text=${encodeURIComponent('Здравствуйте, хочу приобрести книгу.')}`;
+const GIFT_BOT = 'https://t.me/c4faq_bot?start=book';
 const ORDER_EMAIL = 'connect4fund@gmail.com';
 const ORDER_MAILTO = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent('Заказ книги')}`;
 const GUIDE = 'https://t.me/connect4faq/137';
@@ -401,11 +403,11 @@ const bookLd = {
         <img class="hero-mcover" src="/book-photos/cover-front.webp" alt="Обложка книги «Как привлечь денежный грант»" width="784" height="1200" loading="lazy" />
         <p class="hero-sub">Практическое руководство по фандрайзингу с авторской методологией «3 Дерева»®. 232 страницы практики для предпринимателей, НКО и консультантов Центральной Азии.</p>
         <div class="hero-cta">
-          <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Заказать книгу <small>1 900 сом</small></a>
+          <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Хочу книгу <small>1 900 сом</small></a>
           <a href="#inside" class="link-light">Посмотреть, что внутри ↓</a>
         </div>
         {promo && <p class="hero-promo" data-promo>Акция: доставка по Кыргызстану бесплатно до 10 января</p>}
-        <p class="hero-note">Напишите боту «Хочу книгу», свой город и сколько нужно экземпляров. Чек понадобится после покупки, для подарков.</p>
+        <p class="hero-note">Откроется Telegram с готовым сообщением, просто отправьте его. Если увидите кнопку «Старт», сначала нажмите ее.</p>
         <p class="hero-sample"><a data-track="sample_book_hero" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener" class="link-light">Читать первые страницы бесплатно →</a></p>
         <a href="#gift" class="hero-gift">
           <svg class="bk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
@@ -553,7 +555,7 @@ const bookLd = {
         </ul>
         <p class="gift-price"><b>Бесплатно</b> для читателей книги</p>
         <div class="gift-cta">
-          <a href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Получить месяц →</a>
+          <a href={GIFT_BOT} class="btn-gold" target="_blank" rel="noopener">Получить месяц →</a>
           <a href={FUNDAN} class="link-light" target="_blank" rel="noopener">Открыть Fundan ↗</a>
         </div>
       </div>
@@ -582,9 +584,9 @@ const bookLd = {
         <div class="shop-row">
           <h3>Заказ с доставкой</h3>
           {promo && <p data-promo style="margin-bottom:0.7rem"><b>Акция: для заказов по 10 января включительно доставка по всему Кыргызстану бесплатная.</b></p>}
-          <p>Печатное издание — <b>1 900 сом</b>. Напишите в Telegram-бот или на почту: укажите имя, город, сколько нужно экземпляров и как с вами связаться. Доставка по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
-          <p style="margin-top:1rem"><a data-track="order_book_tg" href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Заказать в Telegram: @c4faq_bot →</a></p>
-          <p style="margin-top:0.8rem;font-size:0.9rem">Напишите боту «Хочу книгу», свой город и сколько нужно экземпляров. Чек понадобится после покупки, для подарков.</p>
+          <p>Печатное издание — <b>1 900 сом</b>. Доставка по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
+          <p style="margin-top:1rem"><a data-track="order_book_tg" href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Хочу книгу →</a></p>
+          <p style="margin-top:0.8rem;font-size:0.9rem">Откроется Telegram с готовым сообщением, просто отправьте его. Если увидите кнопку «Старт», сначала нажмите ее.</p>
           <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
           <p style="margin-top:0.8rem;font-size:0.9rem">Условия заказа, доставки и возврата — в <a href="/oferta/">публичной оферте</a>. Как мы обращаемся с вашими данными — в <a href="/privacy/">политике конфиденциальности</a>.</p>
         </div>
@@ -665,7 +667,7 @@ const bookLd = {
         <p>Напишите в Telegram или на почту — договоримся о доставке. {promo && <b data-promo>До 10 января доставка по Кыргызстану бесплатно. </b>}И не забудьте про подарок: месяц Fundan по чеку.</p>
       </div>
       <div class="final-r">
-        <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Заказать книгу →</a>
+        <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Хочу книгу →</a>
         <a data-track="guide_book" href={GUIDE} class="link-light" target="_blank" rel="noopener">Бесплатный путеводитель ↗</a>
       </div>
     </div>
@@ -676,7 +678,7 @@ const bookLd = {
 <div class="sbar" id="sbar" aria-hidden="true">
   <div class="sbar-in">
     <div class="sbar-t">Как привлечь денежный грант<span>1 900 сом · в подарок месяц Fundan</span>{promo && <em class="sbar-promo" data-promo>Доставка бесплатно до 10 января</em>}</div>
-    <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold" tabindex="-1">Заказать →</a>
+    <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold" tabindex="-1">Хочу книгу →</a>
   </div>
 </div>
 
