@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /keystatic
+Disallow: /crm
 Disallow: /admin.html
 Disallow: /api/
 

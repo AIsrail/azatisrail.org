@@ -1,0 +1,10 @@
+name = "azatisrail-org"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-04-29"
+
+# База клиентов CRM (/crm). Пароль входа хранится в секрете CRM_PASSWORD, не здесь.
+[[d1_databases]]
+binding = "DB"
+database_name = "azatisrail-crm"
+database_id = "f21c3d42-2dca-428e-a3b4-5f1755259e82"
+migrations_dir = "migrations"

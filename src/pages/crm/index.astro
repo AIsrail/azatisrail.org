@@ -1,0 +1,199 @@
+---
+import { STATUSES, OFFERS, PRICES, CHANNELS, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+export const prerender = false;
+
+// Страница без аналитики и чужих скриптов: здесь данные клиентов.
+for (const [k, v] of Object.entries(SECURITY_HEADERS)) Astro.response.headers.set(k, v);
+
+const env = (Astro.locals as any).runtime?.env ?? {};
+const db = env.DB;
+const password: string | undefined = env.CRM_PASSWORD;
+const ready = Boolean(db && password && password.length >= MIN_PASSWORD);
+let authed = ready && (await validSession(password, Astro.cookies.get(COOKIE)?.value));
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  if (Astro.request.headers.get('origin') !== Astro.url.origin) return new Response('Forbidden', { status: 403 });
+  const form = await Astro.request.formData();
+  const get = (k: string, max = 200) => String(form.get(k) ?? '').trim().slice(0, max);
+  const action = get('action');
+
+  if (ready && action === 'login') {
+    const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'local';
+    const since = Math.floor(Date.now() / 1000) - 15 * 60;
+    const row = await db.prepare('SELECT COUNT(*) AS n FROM login_fail WHERE ip = ? AND at > ?').bind(ip, since).first();
+    if (row.n >= 5) error = 'Слишком много попыток. Подождите 15 минут.';
+    else if (await passwordMatches(password!, String(form.get('password') ?? ''))) {
+      await db.prepare('DELETE FROM login_fail WHERE ip = ? OR at <= ?').bind(ip, since).run();
+      Astro.cookies.set(COOKIE, await makeSession(password!), {
+        path: '/crm', httpOnly: true, sameSite: 'strict', secure: Astro.url.protocol === 'https:', maxAge: SESSION_SECONDS,
+      });
+      return Astro.redirect('/crm', 303);
+    } else {
+      await db.prepare('INSERT INTO login_fail (ip, at) VALUES (?, ?)').bind(ip, Math.floor(Date.now() / 1000)).run();
+      error = 'Пароль не подошел.';
+    }
+  } else if (authed && action === 'logout') {
+    Astro.cookies.delete(COOKIE, { path: '/crm' });
+    return Astro.redirect('/crm', 303);
+  } else if (authed && action === 'save') {
+    const id = Number(get('id')) || 0;
+    const pick = (k: string, list: Record<string, string>) => (Object.hasOwn(list, get(k)) ? get(k) : Object.keys(list)[0]);
+    const values = [get('name'), get('phone', 40), pick('channel', CHANNELS), pick('offer', OFFERS), pick('status', STATUSES), get('address', 300), get('note', 4000), get('next_date', 10)];
+    if (!values[0] && !values[1]) error = 'Укажите имя или телефон.';
+    else {
+      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, updated_at=datetime('now') WHERE id=?").bind(...values, id).run();
+      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date) VALUES (?,?,?,?,?,?,?,?)').bind(...values).run();
+      return Astro.redirect('/crm?saved=1', 303);
+    }
+  } else if (authed && action === 'delete' && form.get('sure') === 'yes') {
+    await db.prepare('DELETE FROM contacts WHERE id = ?').bind(Number(get('id'))).run();
+    return Astro.redirect('/crm', 303);
+  } else {
+    return Astro.redirect('/crm', 303);
+  }
+}
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim();
+const status = Astro.url.searchParams.get('status') ?? '';
+const editId = Astro.url.searchParams.get('id');
+let rows: any[] = [];
+let all: any[] = [];
+let edit: any = null;
+if (authed) {
+  all = (await db.prepare('SELECT * FROM contacts ORDER BY updated_at DESC, id DESC').all()).results;
+  const needle = q.toLocaleLowerCase('ru');
+  rows = all.filter((c) =>
+    (!status || (status === 'due' ? c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status) : c.status === status)) &&
+    (!needle || `${c.name} ${c.phone} ${c.address} ${c.note}`.toLocaleLowerCase('ru').includes(needle)));
+  if (editId) edit = all.find((c) => String(c.id) === editId) ?? null;
+}
+const count = (s: string) => all.filter((c) => c.status === s).length;
+const due = all.filter((c) => c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status)).length;
+const money = all.filter((c) => c.status === 'paid' || c.status === 'done').reduce((sum, c) => sum + (PRICES[c.offer] ?? 0), 0);
+const digits = (p: string) => p.replace(/\D/g, '');
+const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '' };
+---
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>CRM — azatisrail.org</title>
+  <style is:inline>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #F7FBF4; color: #0F2A1E; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-bottom: 10px; }
+    a { color: #1A6A43; }
+    .links { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .box { background: #fff; border: 1px solid #D6E6DA; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .stats a { background: #fff; border: 1px solid #D6E6DA; border-radius: 999px; padding: 7px 14px; text-decoration: none; font-size: .9rem; }
+    .stats a.on { background: #1A6A43; border-color: #1A6A43; color: #fff; }
+    .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    label { display: block; font-size: .82rem; color: #4B6455; }
+    input, select, textarea { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid #D6E6DA; border-radius: 9px; background: #fff; color: inherit; }
+    textarea { min-height: 80px; }
+    button { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 999px; background: #1A6A43; color: #fff; cursor: pointer; }
+    button.plain { background: transparent; color: #1A6A43; border: 1px solid #D6E6DA; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    summary { cursor: pointer; font-weight: 600; }
+    details[open] summary { margin-bottom: 12px; }
+    .item { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .muted { color: #4B6455; font-size: .88rem; }
+    .tag { background: #EAF4EC; border-radius: 999px; padding: 3px 10px; font-size: .82rem; white-space: nowrap; }
+    .err { background: #FFF1D6; border-color: #FFB020; }
+    .note { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; font-size: .92rem; }
+    .check { width: auto; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Клиенты</h1>
+    <div class="links">
+      <a href="/">На сайт</a>
+      {authed && <a href="/crm/export.csv">Скачать таблицу</a>}
+      {authed && <form method="post"><input type="hidden" name="action" value="logout" /><button class="plain">Выйти</button></form>}
+    </div>
+  </header>
+
+  {error && <p class="box err">{error}</p>}
+  {Astro.url.searchParams.has('saved') && <p class="box">Сохранено.</p>}
+
+  {!ready && <p class="box err">Вход пока не настроен: не задан пароль (не короче {MIN_PASSWORD} знаков).</p>}
+
+  {ready && !authed && (
+    <form method="post" class="box">
+      <input type="hidden" name="action" value="login" />
+      <label>Пароль<input type="password" name="password" required autocomplete="current-password" /></label>
+      <div class="row"><button>Войти</button></div>
+    </form>
+  )}
+
+  {authed && (
+    <>
+      <nav class="stats">
+        <a href="/crm" class={!status ? 'on' : ''}>Все: {all.length}</a>
+        {Object.entries(STATUSES).map(([k, v]) => <a href={`/crm?status=${k}`} class={status === k ? 'on' : ''}>{v}: {count(k)}</a>)}
+        <a href="/crm?status=due" class={status === 'due' ? 'on' : ''}>Напомнить сегодня: {due}</a>
+      </nav>
+      <p class="muted" style="margin-bottom:14px">Оплачено на сумму: {money.toLocaleString('ru-RU')} сом</p>
+
+      <details class="box" open={Boolean(edit) || Boolean(error)}>
+        <summary>{edit ? `Изменить: ${edit.name || edit.phone}` : '+ Добавить клиента'}</summary>
+        <form method="post" action="/crm">
+          <input type="hidden" name="action" value="save" />
+          <input type="hidden" name="id" value={form.id} />
+          <div class="grid">
+            <label>Имя<input name="name" value={form.name} /></label>
+            <label>Телефон<input name="phone" value={form.phone} inputmode="tel" /></label>
+            <label>Откуда пишет<select name="channel">{Object.entries(CHANNELS).map(([k, v]) => <option value={k} selected={form.channel === k}>{v}</option>)}</select></label>
+            <label>Что хочет<select name="offer">{Object.entries(OFFERS).map(([k, v]) => <option value={k} selected={form.offer === k}>{v}</option>)}</select></label>
+            <label>Статус<select name="status">{Object.entries(STATUSES).map(([k, v]) => <option value={k} selected={form.status === k}>{v}</option>)}</select></label>
+            <label>Напомнить<input type="date" name="next_date" value={form.next_date} /></label>
+          </div>
+          <label style="margin-top:10px">Адрес доставки<input name="address" value={form.address} /></label>
+          <label style="margin-top:10px">Заметка<textarea name="note">{form.note}</textarea></label>
+          <div class="row"><button>Сохранить</button>{edit && <a href="/crm">Отмена</a>}</div>
+        </form>
+        {edit && (
+          <form method="post" action="/crm" class="row">
+            <input type="hidden" name="action" value="delete" />
+            <input type="hidden" name="id" value={edit.id} />
+            <label><input type="checkbox" class="check" name="sure" value="yes" required /> да, удалить этого клиента</label>
+            <button class="plain">Удалить</button>
+          </form>
+        )}
+      </details>
+
+      <form method="get" class="row" style="margin:0 0 14px">
+        {status && <input type="hidden" name="status" value={status} />}
+        <input name="q" value={q} placeholder="Имя, телефон, город, заметка" style="flex:1;min-width:200px;width:auto" />
+        <button>Найти</button>
+      </form>
+
+      {rows.map((c) => (
+        <article class="box">
+          <div class="item">
+            <strong>{c.name || c.phone}</strong>
+            <span class="tag">{STATUSES[c.status]}</span>
+          </div>
+          <p class="muted">{CHANNELS[c.channel]} · {OFFERS[c.offer]}{c.next_date ? ` · напомнить ${c.next_date.split('-').reverse().join('.')}` : ''}</p>
+          {c.address && <p class="muted">{c.address}</p>}
+          {c.note && <p class="note">{c.note}</p>}
+          <div class="row">
+            <a href={`/crm?id=${c.id}`}>Изменить</a>
+            {digits(c.phone) && <a href={`https://wa.me/${digits(c.phone)}`} target="_blank" rel="noopener noreferrer">Написать в WhatsApp {c.phone}</a>}
+          </div>
+        </article>
+      ))}
+      {!rows.length && <p class="muted">Здесь пока никого нет.</p>}
+    </>
+  )}
+</main>
+</body>
+</html>

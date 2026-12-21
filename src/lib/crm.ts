@@ -1,0 +1,67 @@
+// CRM: вход по паролю и общие списки. Только для серверных страниц /crm.
+export const STATUSES: Record<string, string> = {
+  new: 'Новый',
+  replied: 'Ответили',
+  wait: 'Ждем оплату',
+  paid: 'Оплатил',
+  done: 'Доставлено',
+  no: 'Отказ',
+};
+export const OFFERS: Record<string, string> = {
+  book: 'Книга, 1900 сом',
+  fundan: 'Fundan 2 мес + книга, 2000 сом',
+  other: 'Другое',
+};
+export const PRICES: Record<string, number> = { book: 1900, fundan: 2000, other: 0 };
+export const CHANNELS: Record<string, string> = {
+  whatsapp: 'WhatsApp',
+  messenger: 'Messenger',
+  telegram: 'Telegram',
+  site: 'Сайт',
+  call: 'Звонок',
+};
+
+export const COOKIE = 'crm_session';
+export const SESSION_SECONDS = 60 * 60 * 24 * 14;
+export const MIN_PASSWORD = 10;
+
+const enc = new TextEncoder();
+
+async function sign(password: string, text: string) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(text));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function same(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function makeSession(password: string) {
+  const until = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
+  return `${until}.${await sign(password, `session:${until}`)}`;
+}
+
+export async function validSession(password: string | undefined, value: string | undefined) {
+  if (!password || password.length < MIN_PASSWORD || !value) return false;
+  const [until, mac] = value.split('.');
+  if (!mac || !(Number(until) > Date.now() / 1000)) return false;
+  return same(mac, await sign(password, `session:${until}`));
+}
+
+export async function passwordMatches(password: string, given: string) {
+  return same(await sign(password, 'login'), await sign(given, 'login'));
+}
+
+export const today = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10); // Бишкек, UTC+6
+
+export const SECURITY_HEADERS: Record<string, string> = {
+  'Cache-Control': 'no-store',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+};
