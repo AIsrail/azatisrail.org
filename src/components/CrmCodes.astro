@@ -1,0 +1,31 @@
+---
+// Блок «Доступ к Fundan» в карточке оплатившего клиента.
+import { PLANS } from '../lib/fundan';
+import { waNumber } from '../lib/crm';
+const { c, codes, currentRef } = Astro.props;
+const phone = waNumber(c.phone);
+const issued = codes.some((x: any) => x.ref === currentRef);
+---
+<section class="box">
+  <h2>Доступ к Fundan</h2>
+  {codes.map((x: any) => (
+    <div class="ev ev-out">
+      <p><b>{PLANS[x.plan]}</b> · код {x.code}{x.expires_at ? ` · до ${x.expires_at.slice(0, 10).split('-').reverse().join('.')}` : ''}</p>
+      <textarea readonly rows="5">{x.text}</textarea>
+      {phone && <p class="row"><a class="send" href={`https://wa.me/${phone}?text=${encodeURIComponent(x.text)}`} target="_blank" rel="noopener noreferrer">Отправить в WhatsApp</a></p>}
+    </div>
+  ))}
+  <details open={!issued}>
+    <summary>{issued ? 'Выдать еще один код' : 'Выдать код: на какой срок?'}</summary>
+    <div class="row">
+      {Object.entries(PLANS).map(([k, v]) => (
+        <form method="post" action="/crm">
+          <input type="hidden" name="action" value="code" />
+          <input type="hidden" name="id" value={c.id} />
+          <input type="hidden" name="plan" value={k} />
+          <button class="small">{v}</button>
+        </form>
+      ))}
+    </div>
+  </details>
+</section>

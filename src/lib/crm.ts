@@ -82,3 +82,9 @@ export const SECURITY_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
+
+// Номер для ссылки wa.me: местный 0XXXXXXXXX превращается в 996XXXXXXXXX.
+export const waNumber = (phone: string) => {
+  const d = String(phone).replace(/\D/g, '');
+  return d.length === 10 && d.startsWith('0') ? `996${d.slice(1)}` : d;
+};

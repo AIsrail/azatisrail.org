@@ -1,8 +1,8 @@
 ---
 // Карточка клиента в CRM. Без скриптов: кнопки это обычные формы.
-import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT } from '../lib/crm';
+import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT, waNumber } from '../lib/crm';
 const { c, back, compact = false } = Astro.props;
-const phone = String(c.phone).replace(/\D/g, '');
+const phone = waNumber(c.phone);
 ---
 <article class="box card">
   <div class="item">

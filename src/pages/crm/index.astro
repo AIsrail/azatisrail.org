@@ -1,6 +1,8 @@
 ---
 import { STATUSES, OFFERS, PRICES, PAID, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 import CrmCard from '../../components/CrmCard.astro';
+import CrmCodes from '../../components/CrmCodes.astro';
+import { PLANS, refFor, issueCode } from '../../lib/fundan';
 export const prerender = false;
 
 // Страница без аналитики и чужих скриптов: здесь данные клиентов.
@@ -12,6 +14,7 @@ const password: string | undefined = env.CRM_PASSWORD;
 const ready = Boolean(db && password && password.length >= MIN_PASSWORD);
 let authed = ready && (await validSession(password, Astro.cookies.get(COOKIE)?.value));
 let error = '';
+let codeFor = '';
 
 function addEvent(id: number, who: string, text: string) {
   return db.prepare('INSERT INTO events (contact_id, who, text) VALUES (?,?,?)').bind(id, who, text).run();
@@ -82,7 +85,24 @@ if (Astro.request.method === 'POST') {
       await db.prepare("UPDATE contacts SET updated_at=datetime('now') WHERE id=?").bind(id).run();
     }
     return Astro.redirect(`/crm?id=${id}`, 303);
+  } else if (authed && action === 'code') {
+    const id = Number(get('id'));
+    const plan = get('plan');
+    codeFor = String(id);
+    const client = await db.prepare('SELECT id, status, paid_at FROM contacts WHERE id=?').bind(id).first();
+    // Код выдаем только оплатившим.
+    if (!client || !PAID.includes(client.status) || !Object.hasOwn(PLANS, plan)) return Astro.redirect('/crm', 303);
+    const ref = refFor(client);
+    const result = await issueCode(env, plan, ref);
+    if ('error' in result) error = result.error!;
+    else {
+      const saved = await db.prepare('INSERT OR IGNORE INTO codes (contact_id, plan, ref, code, link, expires_at, text) VALUES (?,?,?,?,?,?,?)')
+        .bind(id, plan, ref, result.code, result.link, result.expires_at, result.text).run();
+      if (saved.meta.changes) await addEvent(id, 'note', `Выдан код Fundan: ${PLANS[plan]}`);
+      return Astro.redirect(`/crm?id=${id}`, 303);
+    }
   } else if (authed && action === 'delete' && form.get('sure') === 'yes') {
+    await db.prepare('DELETE FROM codes WHERE contact_id = ?').bind(Number(get('id'))).run();
     await db.prepare('DELETE FROM events WHERE contact_id = ?').bind(Number(get('id'))).run();
     await db.prepare('DELETE FROM contacts WHERE id = ?').bind(Number(get('id'))).run();
     return Astro.redirect('/crm', 303);
@@ -94,11 +114,13 @@ if (Astro.request.method === 'POST') {
 const q = (Astro.url.searchParams.get('q') ?? '').trim();
 const status = Astro.url.searchParams.get('status') ?? '';
 const src = Astro.url.searchParams.get('src') ?? '';
-const editId = Astro.url.searchParams.get('id');
+// После ошибки выдачи кода остаемся в карточке клиента.
+const editId = Astro.url.searchParams.get('id') ?? (error && codeFor ? codeFor : null);
 let rows: any[] = [];
 let all: any[] = [];
 let edit: any = null;
 let history: any[] = [];
+let codes: any[] = [];
 if (authed) {
   all = (await db.prepare('SELECT * FROM contacts ORDER BY updated_at DESC, id DESC').all()).results;
   const needle = q.toLocaleLowerCase('ru');
@@ -107,6 +129,7 @@ if (authed) {
     (!status || (status === 'due' ? c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status) : c.status === status)) &&
     (!needle || `${c.name} ${c.phone} ${c.address} ${c.note}`.toLocaleLowerCase('ru').includes(needle)));
   if (editId) edit = all.find((c) => String(c.id) === editId) ?? null;
+  if (edit) codes = (await db.prepare('SELECT * FROM codes WHERE contact_id=? ORDER BY id DESC').bind(edit.id).all()).results;
   if (edit) history = (await db.prepare("SELECT who, text, datetime(created_at, '+6 hours') AS at FROM events WHERE contact_id=? ORDER BY id DESC").bind(edit.id).all()).results;
 }
 // Счетчики статусов и сумма считаются внутри выбранного источника.
@@ -188,6 +211,8 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     .err { background: #FFF1D6; border-color: #FFB020; }
     .note { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; font-size: .92rem; }
     .check { width: auto; }
+    textarea[readonly] { font-size: .86rem; margin-top: 6px; }
+    a.send { display: inline-block; background: #1A6A43; color: #fff; padding: 9px 16px; border-radius: 999px; font-weight: 600; text-decoration: none; }
     .month { font-size: 1.15rem; margin-bottom: 10px; } .month a { padding: 4px 12px; text-decoration: none; }
     .big { font-size: 1.8rem; font-weight: 700; }
     .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #D6E6DA; }
@@ -246,6 +271,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
         })}
       </nav>}
       {edit && <CrmCard c={edit} back={back} />}
+      {edit && PAID.includes(edit.status) && <CrmCodes c={edit} codes={codes} currentRef={refFor(edit)} />}
 
       {edit && (
         <section class="box">
