@@ -21,6 +21,17 @@ export const CHANNELS: Record<string, string> = {
   call: 'Звонок',
 };
 
+// С какой страницы или рекламы пришел клиент. Первый пункт ставится по умолчанию.
+export const SOURCES: Record<string, string> = {
+  unknown: 'Не знаю',
+  azat: 'ФБ Azat Israilov',
+  connect4: 'ФБ connect4pro',
+  instagram: 'Instagram',
+  tgbot: 'Telegram-бот',
+  site: 'Сайт',
+  friend: 'Знакомые',
+};
+
 export const COOKIE = 'crm_session';
 export const SESSION_SECONDS = 60 * 60 * 24 * 14;
 export const MIN_PASSWORD = 10;

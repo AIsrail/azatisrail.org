@@ -1,5 +1,5 @@
 ---
-import { STATUSES, OFFERS, PRICES, CHANNELS, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import { STATUSES, OFFERS, PRICES, CHANNELS, SOURCES, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 export const prerender = false;
 
 // Страница без аналитики и чужих скриптов: здесь данные клиентов.
@@ -39,11 +39,11 @@ if (Astro.request.method === 'POST') {
   } else if (authed && action === 'save') {
     const id = Number(get('id')) || 0;
     const pick = (k: string, list: Record<string, string>) => (Object.hasOwn(list, get(k)) ? get(k) : Object.keys(list)[0]);
-    const values = [get('name'), get('phone', 40), pick('channel', CHANNELS), pick('offer', OFFERS), pick('status', STATUSES), get('address', 300), get('note', 4000), get('next_date', 10)];
+    const values = [get('name'), get('phone', 40), pick('channel', CHANNELS), pick('offer', OFFERS), pick('status', STATUSES), get('address', 300), get('note', 4000), get('next_date', 10), pick('source', SOURCES)];
     if (!values[0] && !values[1]) error = 'Укажите имя или телефон.';
     else {
-      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, updated_at=datetime('now') WHERE id=?").bind(...values, id).run();
-      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date) VALUES (?,?,?,?,?,?,?,?)').bind(...values).run();
+      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, updated_at=datetime('now') WHERE id=?").bind(...values, id).run();
+      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source) VALUES (?,?,?,?,?,?,?,?,?)').bind(...values).run();
       return Astro.redirect('/crm?saved=1', 303);
     }
   } else if (authed && action === 'delete' && form.get('sure') === 'yes') {
@@ -56,6 +56,7 @@ if (Astro.request.method === 'POST') {
 
 const q = (Astro.url.searchParams.get('q') ?? '').trim();
 const status = Astro.url.searchParams.get('status') ?? '';
+const src = Astro.url.searchParams.get('src') ?? '';
 const editId = Astro.url.searchParams.get('id');
 let rows: any[] = [];
 let all: any[] = [];
@@ -64,15 +65,25 @@ if (authed) {
   all = (await db.prepare('SELECT * FROM contacts ORDER BY updated_at DESC, id DESC').all()).results;
   const needle = q.toLocaleLowerCase('ru');
   rows = all.filter((c) =>
+    (!src || c.source === src) &&
     (!status || (status === 'due' ? c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status) : c.status === status)) &&
     (!needle || `${c.name} ${c.phone} ${c.address} ${c.note}`.toLocaleLowerCase('ru').includes(needle)));
   if (editId) edit = all.find((c) => String(c.id) === editId) ?? null;
 }
-const count = (s: string) => all.filter((c) => c.status === s).length;
-const due = all.filter((c) => c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status)).length;
-const money = all.filter((c) => c.status === 'paid' || c.status === 'done').reduce((sum, c) => sum + (PRICES[c.offer] ?? 0), 0);
+// Счетчики статусов и сумма считаются внутри выбранного источника.
+const picked = src ? all.filter((c) => c.source === src) : all;
+const link = (s: string, from: string) => {
+  const p = new URLSearchParams();
+  if (from) p.set('src', from);
+  if (s) p.set('status', s);
+  return p.size ? `/crm?${p}` : '/crm';
+};
+const paidSum = (list: any[]) => list.filter((c) => c.status === 'paid' || c.status === 'done').reduce((sum, c) => sum + (PRICES[c.offer] ?? 0), 0);
+const count = (s: string) => picked.filter((c) => c.status === s).length;
+const due = picked.filter((c) => c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status)).length;
+const money = paidSum(picked);
 const digits = (p: string) => p.replace(/\D/g, '');
-const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '' };
+const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown' };
 ---
 <!DOCTYPE html>
 <html lang="ru">
@@ -136,10 +147,19 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
 
   {authed && (
     <>
+      <p class="muted">Откуда клиент:</p>
       <nav class="stats">
-        <a href="/crm" class={!status ? 'on' : ''}>Все: {all.length}</a>
-        {Object.entries(STATUSES).map(([k, v]) => <a href={`/crm?status=${k}`} class={status === k ? 'on' : ''}>{v}: {count(k)}</a>)}
-        <a href="/crm?status=due" class={status === 'due' ? 'on' : ''}>Напомнить сегодня: {due}</a>
+        <a href={link(status, '')} class={!src ? 'on' : ''}>Все источники: {all.length}</a>
+        {Object.entries(SOURCES).map(([k, v]) => {
+          const list = all.filter((c) => c.source === k);
+          return list.length ? <a href={link(status, k)} class={src === k ? 'on' : ''}>{v}: {list.length}{paidSum(list) ? ` · оплачено ${paidSum(list).toLocaleString('ru-RU')}` : ''}</a> : null;
+        })}
+      </nav>
+      <p class="muted">Статус:</p>
+      <nav class="stats">
+        <a href={link('', src)} class={!status ? 'on' : ''}>Все: {picked.length}</a>
+        {Object.entries(STATUSES).map(([k, v]) => <a href={link(k, src)} class={status === k ? 'on' : ''}>{v}: {count(k)}</a>)}
+        <a href={link('due', src)} class={status === 'due' ? 'on' : ''}>Напомнить сегодня: {due}</a>
       </nav>
       <p class="muted" style="margin-bottom:14px">Оплачено на сумму: {money.toLocaleString('ru-RU')} сом</p>
 
@@ -152,6 +172,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <label>Имя<input name="name" value={form.name} /></label>
             <label>Телефон<input name="phone" value={form.phone} inputmode="tel" /></label>
             <label>Откуда пишет<select name="channel">{Object.entries(CHANNELS).map(([k, v]) => <option value={k} selected={form.channel === k}>{v}</option>)}</select></label>
+            <label>С какой рекламы<select name="source">{Object.entries(SOURCES).map(([k, v]) => <option value={k} selected={form.source === k}>{v}</option>)}</select></label>
             <label>Что хочет<select name="offer">{Object.entries(OFFERS).map(([k, v]) => <option value={k} selected={form.offer === k}>{v}</option>)}</select></label>
             <label>Статус<select name="status">{Object.entries(STATUSES).map(([k, v]) => <option value={k} selected={form.status === k}>{v}</option>)}</select></label>
             <label>Напомнить<input type="date" name="next_date" value={form.next_date} /></label>
@@ -172,6 +193,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
 
       <form method="get" class="row" style="margin:0 0 14px">
         {status && <input type="hidden" name="status" value={status} />}
+        {src && <input type="hidden" name="src" value={src} />}
         <input name="q" value={q} placeholder="Имя, телефон, город, заметка" style="flex:1;min-width:200px;width:auto" />
         <button>Найти</button>
       </form>
@@ -182,7 +204,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <strong>{c.name || c.phone}</strong>
             <span class="tag">{STATUSES[c.status]}</span>
           </div>
-          <p class="muted">{CHANNELS[c.channel]} · {OFFERS[c.offer]}{c.next_date ? ` · напомнить ${c.next_date.split('-').reverse().join('.')}` : ''}</p>
+          <p class="muted"><b>{SOURCES[c.source]}</b> · {CHANNELS[c.channel]} · {OFFERS[c.offer]}{c.next_date ? ` · напомнить ${c.next_date.split('-').reverse().join('.')}` : ''}</p>
           {c.address && <p class="muted">{c.address}</p>}
           {c.note && <p class="note">{c.note}</p>}
           <div class="row">
