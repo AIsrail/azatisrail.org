@@ -7,6 +7,9 @@ export const STATUSES: Record<string, string> = {
   done: 'Доставлено',
   no: 'Отказ',
 };
+// Кнопка «Дальше»: на какой этап переходит клиент.
+export const NEXT: Record<string, string> = { new: 'replied', replied: 'wait', wait: 'paid', paid: 'done' };
+export const WHO: Record<string, string> = { in: 'Клиент', out: 'Мы', note: 'Заметка' };
 export const OFFERS: Record<string, string> = {
   book: 'Книга, 1900 сом',
   fundan: 'Fundan 2 мес + книга, 2000 сом',

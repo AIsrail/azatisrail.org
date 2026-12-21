@@ -1,5 +1,6 @@
 ---
-import { STATUSES, OFFERS, PRICES, CHANNELS, SOURCES, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import { STATUSES, OFFERS, PRICES, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import CrmCard from '../../components/CrmCard.astro';
 export const prerender = false;
 
 // Страница без аналитики и чужих скриптов: здесь данные клиентов.
@@ -11,6 +12,10 @@ const password: string | undefined = env.CRM_PASSWORD;
 const ready = Boolean(db && password && password.length >= MIN_PASSWORD);
 let authed = ready && (await validSession(password, Astro.cookies.get(COOKIE)?.value));
 let error = '';
+
+function addEvent(id: number, who: string, text: string) {
+  return db.prepare('INSERT INTO events (contact_id, who, text) VALUES (?,?,?)').bind(id, who, text).run();
+}
 
 if (Astro.request.method === 'POST') {
   if (Astro.request.headers.get('origin') !== Astro.url.origin) return new Response('Forbidden', { status: 403 });
@@ -42,11 +47,36 @@ if (Astro.request.method === 'POST') {
     const values = [get('name'), get('phone', 40), pick('channel', CHANNELS), pick('offer', OFFERS), pick('status', STATUSES), get('address', 300), get('note', 4000), get('next_date', 10), pick('source', SOURCES)];
     if (!values[0] && !values[1]) error = 'Укажите имя или телефон.';
     else {
+      const before = id ? await db.prepare('SELECT status FROM contacts WHERE id=?').bind(id).first() : null;
+      if (before && before.status !== values[4]) await addEvent(id, 'note', `Этап: ${STATUSES[values[4]]}`);
       if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, updated_at=datetime('now') WHERE id=?").bind(...values, id).run();
       else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source) VALUES (?,?,?,?,?,?,?,?,?)').bind(...values).run();
-      return Astro.redirect('/crm?saved=1', 303);
+      return Astro.redirect(id ? `/crm?id=${id}&saved=1` : '/crm?saved=1', 303);
     }
+  } else if (authed && action === 'next') {
+    const id = Number(get('id'));
+    const from = get('from');
+    const to = Object.hasOwn(NEXT, from) ? NEXT[from] : '';
+    if (to) {
+      // Условие на старый этап защищает от двойного нажатия.
+      const done = await db.prepare("UPDATE contacts SET status=?, updated_at=datetime('now') WHERE id=? AND status=?").bind(to, id, from).run();
+      if (done.meta.changes) await addEvent(id, 'note', `Этап: ${STATUSES[to]}`);
+    }
+    const back = get('back');
+    return Astro.redirect(back.startsWith('?') ? `/crm${back}` : '/crm', 303);
+  } else if (authed && action === 'event') {
+    const id = Number(get('id'));
+    const text = get('text', 2000);
+    const date = get('next_date', 10);
+    const known = await db.prepare('SELECT id FROM contacts WHERE id=?').bind(id).first();
+    if (known && (text || date)) {
+      if (text) await addEvent(id, Object.hasOwn(WHO, get('who')) ? get('who') : 'note', text);
+      if (date) await db.prepare('UPDATE contacts SET next_date=? WHERE id=?').bind(date, id).run();
+      await db.prepare("UPDATE contacts SET updated_at=datetime('now') WHERE id=?").bind(id).run();
+    }
+    return Astro.redirect(`/crm?id=${id}`, 303);
   } else if (authed && action === 'delete' && form.get('sure') === 'yes') {
+    await db.prepare('DELETE FROM events WHERE contact_id = ?').bind(Number(get('id'))).run();
     await db.prepare('DELETE FROM contacts WHERE id = ?').bind(Number(get('id'))).run();
     return Astro.redirect('/crm', 303);
   } else {
@@ -61,6 +91,7 @@ const editId = Astro.url.searchParams.get('id');
 let rows: any[] = [];
 let all: any[] = [];
 let edit: any = null;
+let history: any[] = [];
 if (authed) {
   all = (await db.prepare('SELECT * FROM contacts ORDER BY updated_at DESC, id DESC').all()).results;
   const needle = q.toLocaleLowerCase('ru');
@@ -69,11 +100,16 @@ if (authed) {
     (!status || (status === 'due' ? c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status) : c.status === status)) &&
     (!needle || `${c.name} ${c.phone} ${c.address} ${c.note}`.toLocaleLowerCase('ru').includes(needle)));
   if (editId) edit = all.find((c) => String(c.id) === editId) ?? null;
+  if (edit) history = (await db.prepare("SELECT who, text, datetime(created_at, '+6 hours') AS at FROM events WHERE contact_id=? ORDER BY id DESC").bind(edit.id).all()).results;
 }
 // Счетчики статусов и сумма считаются внутри выбранного источника.
 const picked = src ? all.filter((c) => c.source === src) : all;
-const link = (s: string, from: string) => {
+// Три экрана: «Сегодня», «Доска», «Все клиенты». Поиск и статус открывают список.
+const asked = Astro.url.searchParams.get('view');
+const view = asked === 'board' || asked === 'list' || asked === 'today' ? asked : status || q ? 'list' : 'today';
+const link = (s: string, from: string, v = view) => {
   const p = new URLSearchParams();
+  if (v !== 'today') p.set('view', v);
   if (from) p.set('src', from);
   if (s) p.set('status', s);
   return p.size ? `/crm?${p}` : '/crm';
@@ -82,7 +118,21 @@ const paidSum = (list: any[]) => list.filter((c) => c.status === 'paid' || c.sta
 const count = (s: string) => picked.filter((c) => c.status === s).length;
 const due = picked.filter((c) => c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status)).length;
 const money = paidSum(picked);
-const digits = (p: string) => p.replace(/\D/g, '');
+// Каждый клиент попадает только в первый подходящий раздел «Сегодня».
+const shown = new Set<number>();
+const section = (title: string, test: (c: any) => boolean) => {
+  const list = picked.filter((c) => !shown.has(c.id) && !['done', 'no'].includes(c.status) && test(c));
+  list.forEach((c) => shown.add(c.id));
+  return { title, list };
+};
+const sections = [
+  section('Пора напомнить', (c) => c.next_date && c.next_date <= today()),
+  section('Новые, ответить', (c) => c.status === 'new'),
+  section('Оплатили, отдать книгу и доступ', (c) => c.status === 'paid'),
+  section('Ждем оплату', (c) => c.status === 'wait'),
+  section('Ответили, напоминание не назначено', (c) => c.status === 'replied' && !c.next_date),
+].filter((x) => x.list.length);
+const back = Astro.url.search;
 const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown' };
 ---
 <!DOCTYPE html>
@@ -119,6 +169,17 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     .err { background: #FFF1D6; border-color: #FFB020; }
     .note { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; font-size: .92rem; }
     .check { width: auto; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #D6E6DA; }
+    .tabs a { padding: 9px 14px; text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; }
+    .tabs a.on { border-color: #1A6A43; }
+    section > h2 { margin-top: 6px; }
+    .name { font-weight: 700; color: inherit; overflow-wrap: anywhere; }
+    button.small { padding: 6px 12px; font-size: .86rem; }
+    .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+    .col { background: #EAF4EC; border-radius: 14px; padding: 10px; }
+    .col .card { padding: 12px; margin-bottom: 8px; }
+    .ev { border-left: 4px solid #D6E6DA; padding: 4px 0 4px 10px; margin-top: 12px; }
+    .ev-in { border-color: #FFB020; } .ev-out { border-color: #1A6A43; }
   </style>
 </head>
 <body>
@@ -147,23 +208,47 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
 
   {authed && (
     <>
-      <p class="muted">Откуда клиент:</p>
-      <nav class="stats">
+      {edit && <p style="margin-bottom:10px"><a href="/crm">← Назад</a></p>}
+      {!edit && (
+        <nav class="tabs">
+          <a href={link('', src, 'today')} class={view === 'today' ? 'on' : ''}>Сегодня</a>
+          <a href={link('', src, 'board')} class={view === 'board' ? 'on' : ''}>Доска</a>
+          <a href={link('', src, 'list')} class={view === 'list' ? 'on' : ''}>Все клиенты</a>
+        </nav>
+      )}
+      {!edit && <nav class="stats" aria-label="Откуда клиент">
         <a href={link(status, '')} class={!src ? 'on' : ''}>Все источники: {all.length}</a>
         {Object.entries(SOURCES).map(([k, v]) => {
           const list = all.filter((c) => c.source === k);
           return list.length ? <a href={link(status, k)} class={src === k ? 'on' : ''}>{v}: {list.length}{paidSum(list) ? ` · оплачено ${paidSum(list).toLocaleString('ru-RU')}` : ''}</a> : null;
         })}
-      </nav>
-      <p class="muted">Статус:</p>
-      <nav class="stats">
-        <a href={link('', src)} class={!status ? 'on' : ''}>Все: {picked.length}</a>
-        {Object.entries(STATUSES).map(([k, v]) => <a href={link(k, src)} class={status === k ? 'on' : ''}>{v}: {count(k)}</a>)}
-        <a href={link('due', src)} class={status === 'due' ? 'on' : ''}>Напомнить сегодня: {due}</a>
-      </nav>
-      <p class="muted" style="margin-bottom:14px">Оплачено на сумму: {money.toLocaleString('ru-RU')} сом</p>
+      </nav>}
+      {edit && <CrmCard c={edit} back={back} />}
 
-      <details class="box" open={Boolean(edit) || Boolean(error)}>
+      {edit && (
+        <section class="box">
+          <h2>История</h2>
+          <form method="post" action="/crm">
+            <input type="hidden" name="action" value="event" />
+            <input type="hidden" name="id" value={edit.id} />
+            <div class="grid">
+              <label>Кто<select name="who">{Object.entries(WHO).map(([k, v]) => <option value={k}>{v}</option>)}</select></label>
+              <label>Напомнить (по желанию)<input type="date" name="next_date" /></label>
+            </div>
+            <label style="margin-top:10px">Что написали или решили<textarea name="text"></textarea></label>
+            <div class="row"><button>Добавить в историю</button></div>
+          </form>
+          {history.map((h) => (
+            <div class={`ev ev-${h.who}`}>
+              <p class="muted">{WHO[h.who]} · {h.at.slice(8, 10)}.{h.at.slice(5, 7)} {h.at.slice(11, 16)}</p>
+              <p class="note">{h.text}</p>
+            </div>
+          ))}
+          {!history.length && <p class="muted">Записей пока нет.</p>}
+        </section>
+      )}
+
+      <details class="box" open={Boolean(error)}>
         <summary>{edit ? `Изменить: ${edit.name || edit.phone}` : '+ Добавить клиента'}</summary>
         <form method="post" action="/crm">
           <input type="hidden" name="action" value="save" />
@@ -179,7 +264,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
           </div>
           <label style="margin-top:10px">Адрес доставки<input name="address" value={form.address} /></label>
           <label style="margin-top:10px">Заметка<textarea name="note">{form.note}</textarea></label>
-          <div class="row"><button>Сохранить</button>{edit && <a href="/crm">Отмена</a>}</div>
+          <div class="row"><button>Сохранить</button>{edit && <a href="/crm">Закрыть</a>}</div>
         </form>
         {edit && (
           <form method="post" action="/crm" class="row">
@@ -191,29 +276,50 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
         )}
       </details>
 
-      <form method="get" class="row" style="margin:0 0 14px">
-        {status && <input type="hidden" name="status" value={status} />}
-        {src && <input type="hidden" name="src" value={src} />}
-        <input name="q" value={q} placeholder="Имя, телефон, город, заметка" style="flex:1;min-width:200px;width:auto" />
-        <button>Найти</button>
-      </form>
+      {!edit && view === 'today' && (
+        <>
+          {sections.map((x) => (
+            <section>
+              <h2>{x.title}: {x.list.length}</h2>
+              {x.list.map((c) => <CrmCard c={c} back={back} />)}
+            </section>
+          ))}
+          {!sections.length && <p class="box">На сегодня дел нет.</p>}
+        </>
+      )}
 
-      {rows.map((c) => (
-        <article class="box">
-          <div class="item">
-            <strong>{c.name || c.phone}</strong>
-            <span class="tag">{STATUSES[c.status]}</span>
-          </div>
-          <p class="muted"><b>{SOURCES[c.source]}</b> · {CHANNELS[c.channel]} · {OFFERS[c.offer]}{c.next_date ? ` · напомнить ${c.next_date.split('-').reverse().join('.')}` : ''}</p>
-          {c.address && <p class="muted">{c.address}</p>}
-          {c.note && <p class="note">{c.note}</p>}
-          <div class="row">
-            <a href={`/crm?id=${c.id}`}>Изменить</a>
-            {digits(c.phone) && <a href={`https://wa.me/${digits(c.phone)}`} target="_blank" rel="noopener noreferrer">Написать в WhatsApp {c.phone}</a>}
-          </div>
-        </article>
-      ))}
-      {!rows.length && <p class="muted">Здесь пока никого нет.</p>}
+      {!edit && view === 'board' && (
+        <div class="board">
+          {Object.entries(STATUSES).map(([k, v]) => (
+            <section class="col">
+              <h2>{v}: {count(k)}</h2>
+              {picked.filter((c) => c.status === k).map((c) => <CrmCard c={c} back={back} compact />)}
+            </section>
+          ))}
+        </div>
+      )}
+
+      {!edit && view === 'list' && (
+        <>
+          <p class="muted">Статус:</p>
+          <nav class="stats">
+            <a href={link('', src)} class={!status ? 'on' : ''}>Все: {picked.length}</a>
+            {Object.entries(STATUSES).map(([k, v]) => <a href={link(k, src)} class={status === k ? 'on' : ''}>{v}: {count(k)}</a>)}
+            <a href={link('due', src)} class={status === 'due' ? 'on' : ''}>Напомнить сегодня: {due}</a>
+          </nav>
+          <p class="muted" style="margin-bottom:14px">Оплачено на сумму: {money.toLocaleString('ru-RU')} сом</p>
+
+<form method="get" class="row" style="margin:0 0 14px">
+            <input type="hidden" name="view" value="list" />
+            {status && <input type="hidden" name="status" value={status} />}
+            {src && <input type="hidden" name="src" value={src} />}
+            <input name="q" value={q} placeholder="Имя, телефон, город, заметка" style="flex:1;min-width:200px;width:auto" />
+            <button>Найти</button>
+          </form>
+          {rows.map((c) => <CrmCard c={c} back={back} />)}
+          {!rows.length && <p class="muted">Здесь пока никого нет.</p>}
+        </>
+      )}
     </>
   )}
 </main>
