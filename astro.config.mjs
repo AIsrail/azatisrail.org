@@ -25,7 +25,7 @@ export default defineConfig({
     keystatic(),
     react(),
     sitemap({
-      filter: (page) => !page.includes('/keystatic') && !page.includes('/crm') && !page.includes('/admin') && !page.includes('/publications/'),
+      filter: (page) => !page.includes('/keystatic') && !page.includes('/crm') && !page.includes('/spasibo') && !page.includes('/admin') && !page.includes('/publications/'),
       changefreq: 'weekly',
       lastmod: new Date(),
     }),

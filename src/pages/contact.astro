@@ -40,12 +40,16 @@ import Base from '../layouts/Base.astro';
       </div>
     </div>
     <div class="cr">
-      <form action="mailto:azat@azatisrail.org" method="post" enctype="text/plain">
+      <form action="/order" method="post">
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" />
         <div class="frow">
           <div class="fg"><label class="flbl">Имя</label><input class="fc" type="text" name="name" placeholder="Ваше имя" /></div>
           <div class="fg"><label class="flbl">Организация</label><input class="fc" type="text" name="org" placeholder="Компания / НКО" /></div>
         </div>
-        <div class="fg"><label class="flbl">Email</label><input class="fc" type="email" name="email" placeholder="email@example.com" /></div>
+        <div class="frow">
+          <div class="fg"><label class="flbl">Телефон / WhatsApp</label><input class="fc" type="tel" name="phone" placeholder="+996 ..." /></div>
+          <div class="fg"><label class="flbl">Email</label><input class="fc" type="email" name="email" placeholder="email@example.com" /></div>
+        </div>
         <div class="fg">
           <label class="flbl">Вы — это...</label>
           <select class="fc" name="type">

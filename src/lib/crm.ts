@@ -16,6 +16,9 @@ export const OFFERS: Record<string, string> = {
   other: 'Другое',
 };
 export const PRICES: Record<string, number> = { book: 1900, fundan: 2000, other: 0 };
+export const PAID = ['paid', 'done'];
+// Своя сумма, если указана, иначе обычная цена предложения.
+export const amountOf = (c: { amount?: number | null; offer: string }) => c.amount ?? PRICES[c.offer] ?? 0;
 export const CHANNELS: Record<string, string> = {
   whatsapp: 'WhatsApp',
   messenger: 'Messenger',

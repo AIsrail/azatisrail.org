@@ -1,5 +1,5 @@
 ---
-import { STATUSES, OFFERS, PRICES, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import { STATUSES, OFFERS, PRICES, PAID, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 import CrmCard from '../../components/CrmCard.astro';
 export const prerender = false;
 
@@ -48,9 +48,15 @@ if (Astro.request.method === 'POST') {
     if (!values[0] && !values[1]) error = 'Укажите имя или телефон.';
     else {
       const before = id ? await db.prepare('SELECT status FROM contacts WHERE id=?').bind(id).first() : null;
+      const isPaid = PAID.includes(values[4]);
+      const wasPaid = before ? PAID.includes(before.status) : false;
+      // Дата оплаты ставится сама в момент оплаты; у старых записей без даты ее не выдумываем.
+      const paidAt = isPaid ? get('paid_at', 10) || (wasPaid ? '' : today()) : '';
+      const sum = get('amount', 9).replace(/\D/g, '');
+      const amount = sum ? Number(sum) : null;
       if (before && before.status !== values[4]) await addEvent(id, 'note', `Этап: ${STATUSES[values[4]]}`);
-      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, updated_at=datetime('now') WHERE id=?").bind(...values, id).run();
-      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source) VALUES (?,?,?,?,?,?,?,?,?)').bind(...values).run();
+      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, id).run();
+      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount).run();
       return Astro.redirect(id ? `/crm?id=${id}&saved=1` : '/crm?saved=1', 303);
     }
   } else if (authed && action === 'next') {
@@ -59,7 +65,8 @@ if (Astro.request.method === 'POST') {
     const to = Object.hasOwn(NEXT, from) ? NEXT[from] : '';
     if (to) {
       // Условие на старый этап защищает от двойного нажатия.
-      const done = await db.prepare("UPDATE contacts SET status=?, updated_at=datetime('now') WHERE id=? AND status=?").bind(to, id, from).run();
+      const done = await db.prepare("UPDATE contacts SET status=?, paid_at=CASE WHEN ? = 0 THEN '' WHEN paid_at = '' AND ? = 0 THEN ? ELSE paid_at END, updated_at=datetime('now') WHERE id=? AND status=?")
+        .bind(to, PAID.includes(to) ? 1 : 0, PAID.includes(from) ? 1 : 0, today(), id, from).run();
       if (done.meta.changes) await addEvent(id, 'note', `Этап: ${STATUSES[to]}`);
     }
     const back = get('back');
@@ -106,7 +113,7 @@ if (authed) {
 const picked = src ? all.filter((c) => c.source === src) : all;
 // Три экрана: «Сегодня», «Доска», «Все клиенты». Поиск и статус открывают список.
 const asked = Astro.url.searchParams.get('view');
-const view = asked === 'board' || asked === 'list' || asked === 'today' ? asked : status || q ? 'list' : 'today';
+const view = asked === 'board' || asked === 'list' || asked === 'money' || asked === 'today' ? asked : status || q ? 'list' : 'today';
 const link = (s: string, from: string, v = view) => {
   const p = new URLSearchParams();
   if (v !== 'today') p.set('view', v);
@@ -114,7 +121,7 @@ const link = (s: string, from: string, v = view) => {
   if (s) p.set('status', s);
   return p.size ? `/crm?${p}` : '/crm';
 };
-const paidSum = (list: any[]) => list.filter((c) => c.status === 'paid' || c.status === 'done').reduce((sum, c) => sum + (PRICES[c.offer] ?? 0), 0);
+const paidSum = (list: any[]) => list.filter((c) => PAID.includes(c.status)).reduce((sum, c) => sum + amountOf(c), 0);
 const count = (s: string) => picked.filter((c) => c.status === s).length;
 const due = picked.filter((c) => c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status)).length;
 const money = paidSum(picked);
@@ -133,7 +140,19 @@ const sections = [
   section('Ответили, напоминание не назначено', (c) => c.status === 'replied' && !c.next_date),
 ].filter((x) => x.list.length);
 const back = Astro.url.search;
-const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown' };
+// Деньги за выбранный месяц.
+const askedMonth = Astro.url.searchParams.get('m') ?? '';
+const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(askedMonth) ? askedMonth : today().slice(0, 7);
+const shift = (n: number) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+};
+const monthLink = (m: string) => `/crm?view=money&m=${m}${src ? `&src=${encodeURIComponent(src)}` : ''}`;
+const monthPaid = picked.filter((c) => PAID.includes(c.status) && c.paid_at.startsWith(month)).sort((a, b) => b.paid_at.localeCompare(a.paid_at));
+const undated = picked.filter((c) => PAID.includes(c.status) && !c.paid_at);
+const owing = picked.filter((c) => c.status === 'wait');
+const total = (list: any[]) => list.reduce((sum, c) => sum + amountOf(c), 0).toLocaleString('ru-RU');
+const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null };
 ---
 <!DOCTYPE html>
 <html lang="ru">
@@ -169,7 +188,9 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     .err { background: #FFF1D6; border-color: #FFB020; }
     .note { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; font-size: .92rem; }
     .check { width: auto; }
-    .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #D6E6DA; }
+    .month { font-size: 1.15rem; margin-bottom: 10px; } .month a { padding: 4px 12px; text-decoration: none; }
+    .big { font-size: 1.8rem; font-weight: 700; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #D6E6DA; }
     .tabs a { padding: 9px 14px; text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; }
     .tabs a.on { border-color: #1A6A43; }
     section > h2 { margin-top: 6px; }
@@ -214,6 +235,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
           <a href={link('', src, 'today')} class={view === 'today' ? 'on' : ''}>Сегодня</a>
           <a href={link('', src, 'board')} class={view === 'board' ? 'on' : ''}>Доска</a>
           <a href={link('', src, 'list')} class={view === 'list' ? 'on' : ''}>Все клиенты</a>
+          <a href={link('', src, 'money')} class={view === 'money' ? 'on' : ''}>Деньги</a>
         </nav>
       )}
       {!edit && <nav class="stats" aria-label="Откуда клиент">
@@ -261,6 +283,8 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <label>Что хочет<select name="offer">{Object.entries(OFFERS).map(([k, v]) => <option value={k} selected={form.offer === k}>{v}</option>)}</select></label>
             <label>Статус<select name="status">{Object.entries(STATUSES).map(([k, v]) => <option value={k} selected={form.status === k}>{v}</option>)}</select></label>
             <label>Напомнить<input type="date" name="next_date" value={form.next_date} /></label>
+            <label>Сумма, сом (пусто: обычная цена)<input name="amount" value={form.amount ?? ''} inputmode="numeric" /></label>
+            <label>Дата оплаты<input type="date" name="paid_at" value={form.paid_at} /></label>
           </div>
           <label style="margin-top:10px">Адрес доставки<input name="address" value={form.address} /></label>
           <label style="margin-top:10px">Заметка<textarea name="note">{form.note}</textarea></label>
@@ -297,6 +321,33 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             </section>
           ))}
         </div>
+      )}
+
+      {!edit && view === 'money' && (
+        <>
+          <p class="month"><a href={monthLink(shift(-1))}>←</a> <b>{month.slice(5)}.{month.slice(0, 4)}</b> <a href={monthLink(shift(1))}>→</a></p>
+          <section class="box">
+            <p class="big">{total(monthPaid)} сом</p>
+            <p class="muted">получено за месяц, оплат: {monthPaid.length}</p>
+            {Object.entries(SOURCES).map(([k, v]) => {
+              const list = monthPaid.filter((c) => c.source === k);
+              return list.length ? <p>{v}: <b>{total(list)} сом</b> ({list.length})</p> : null;
+            })}
+          </section>
+          {monthPaid.map((c) => (
+            <p class="box item"><a href={`/crm?id=${c.id}`}>{c.paid_at.slice(8)}.{c.paid_at.slice(5, 7)} · {c.name || c.phone}</a><b>{total([c])} сом</b></p>
+          ))}
+          <h2>Ждем оплату: {total(owing)} сом</h2>
+          {owing.map((c) => <CrmCard c={c} back={back} />)}
+          {!owing.length && <p class="muted">Никто не должен.</p>}
+          {undated.length > 0 && (
+            <>
+              <h2 style="margin-top:14px">Оплачено, дата не указана: {total(undated)} сом</h2>
+              <p class="muted">Откройте клиента и впишите дату оплаты, тогда сумма попадет в свой месяц.</p>
+              {undated.map((c) => <p class="box item"><a href={`/crm?id=${c.id}`}>{c.name || c.phone}</a><b>{total([c])} сом</b></p>)}
+            </>
+          )}
+        </>
       )}
 
       {!edit && view === 'list' && (

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import OrderForm from '../components/OrderForm.astro';
 
 // Кнопка «Хочу книгу»: Telegram открывает бота с готовым текстом, остаётся нажать «Отправить»
 const ORDER_BOT = `https://t.me/c4faq_bot?text=${encodeURIComponent('Здравствуйте, хочу приобрести книгу.')}`;
@@ -592,9 +593,14 @@ const bookLd = {
           <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
           <p style="margin-top:0.8rem;font-size:0.9rem">Условия заказа, доставки и возврата — в <a href="/oferta/">публичной оферте</a>. Как мы обращаемся с вашими данными — в <a href="/privacy/">политике конфиденциальности</a>.</p>
         </div>
+        <div class="shop-row" id="order">
+          <h3>Или оставьте заявку здесь</h3>
+          <p style="font-size:0.9rem">Напишем вам и договоримся о доставке.</p>
+          <OrderForm />
+        </div>
         <div class="shop-row">
           <h3>Группам и организациям</h3>
-          <p>Скидки на заказ от 5 экземпляров и на электронную версию. Партнёрство для вузов, ассоциаций, банков и НКО — напишите в <a data-track="whatsapp_book" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +996 702 27 18 27</a>.</p>
+          <p>Скидки на заказ от 5 экземпляров и на электронную версию. Партнёрство для вузов, ассоциаций, банков и НКО — напишите в <a data-track="whatsapp_book" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +996 559 27 18 27</a>.</p>
         </div>
       </div>
       <div class="free">

@@ -1,0 +1,21 @@
+---
+// Короткая заявка на книгу. Пишет прямо в CRM через /order.
+---
+<form class="order-form" method="post" action="/order">
+  <input type="hidden" name="offer" value="book" />
+  <label>Ваше имя<input name="name" required maxlength="100" autocomplete="name" /></label>
+  <label>Телефон (WhatsApp)<input name="phone" type="tel" required maxlength="40" autocomplete="tel" /></label>
+  <label>Город и адрес доставки<input name="address" maxlength="300" /></label>
+  <label class="hp" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off" /></label>
+  <label class="agree"><input type="checkbox" name="consent" value="да" required /><span>Даю <a href="/consent/" target="_blank">согласие на обработку персональных данных</a>. Подробнее в <a href="/privacy/" target="_blank">политике конфиденциальности</a>.</span></label>
+  <button type="submit" class="btn btn-accent" data-track="order_book_form">Оставить заявку</button>
+</form>
+<style>
+  .order-form { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 0.8rem; }
+  .order-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.86rem; color: var(--ink-muted); }
+  .order-form input:not([type="checkbox"]) { font: inherit; font-size: 1rem; padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+  .order-form .agree { flex-direction: row; align-items: flex-start; gap: 0.6rem; line-height: 1.5; }
+  .order-form .agree input { margin-top: 0.3rem; }
+  .order-form .hp { position: absolute; left: -9999px; }
+  .order-form button { justify-content: center; }
+</style>
