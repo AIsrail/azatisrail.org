@@ -24,7 +24,7 @@ const book = needsBook(c);
     {!compact && <span class="chip chip-ch">{CHANNELS[c.channel]}</span>}
     {c.next_date && <span class="chip chip-date">Напомнить {ruDate(c.next_date)}</span>}
   </div>
-  <div class={`todo tone-${todo.tone}`}><span>Что делать</span><b>{todo.text}</b></div>
+  <div class={`todo tone-${todo.tone}`}><span>Что делать</span><b>{todo.text}</b>{todo.then && <small>Потом: {todo.then}</small>}</div>
   {!compact && info && (info.outAt || info.reaction) && (
     <div class="talk">
       {info.outAt && <p class="t-out"><i>Мы ответили</i> {info.outAt}</p>}
@@ -41,7 +41,7 @@ const book = needsBook(c);
   )}
   {book && !compact && c.address && <p class="addr">📍 {c.address}</p>}
   {!book && !compact && c.address && <p class="addr">📍 {c.address}</p>}
-  {!compact && c.note && <p class="note">{c.note}</p>}
+  {!compact && c.note && <p class="note-box">{c.note}</p>}
   <div class="row">
     {NEXT[c.status] && (
       <form method="post" action="/crm">

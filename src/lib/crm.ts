@@ -120,7 +120,7 @@ export function replyInfo(c: { status: string; paid_at: string; codes_n?: number
 }
 
 // Что делать с клиентом прямо сейчас: одна строка и цвет (urgent красный, go зеленый, wait желтый, new синий).
-export function nextStep(c: any, day: string): { text: string; tone: string } {
+export function nextStep(c: any, day: string): { text: string; then?: string; tone: string } {
   if (c.status === 'no') return { text: 'Отказ, делать ничего не нужно', tone: 'idle' };
   const parts: string[] = [];
   const open = c.status !== 'done';
@@ -133,8 +133,8 @@ export function nextStep(c: any, day: string): { text: string; tone: string } {
     if (!c.book_sent) parts.push('отправить книгу');
   }
   if (parts.length) {
-    const text = parts.join(' → ');
-    return { text: text[0].toUpperCase() + text.slice(1), tone: urgent ? 'urgent' : 'go' };
+    const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+    return { text: cap(parts[0]), then: parts.length > 1 ? parts.slice(1).join(', ') : undefined, tone: urgent ? 'urgent' : 'go' };
   }
   const when = c.next_date ? `, напомнить ${ruDate(c.next_date)}` : ', назначьте напоминание';
   if (c.status === 'new') return { text: 'Ответить на первое сообщение', tone: 'new' };

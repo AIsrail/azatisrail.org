@@ -244,7 +244,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     .card { --c: #1A6A43; --bg: #DDF5E4; background: #fff; border: 1px solid #D6E6DA; border-left: 6px solid var(--c); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 1px 2px rgba(15,42,30,.05); }
     .st-new { --c: #2563EB; --bg: #E4EDFE; } .st-replied { --c: #7C3AED; --bg: #EFE7FE; } .st-wait { --c: #D97706; --bg: #FFF1D6; }
     .st-paid { --c: #15803D; --bg: #DDF5E4; } .st-done { --c: #6B7F72; --bg: #E8EEE9; } .st-no { --c: #B91C1C; --bg: #FBE4E4; }
-    .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; margin-bottom: 18px; }
+    .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: stretch; margin-bottom: 18px; }
     .col .cards, .col .card { margin-bottom: 8px; }
     .head { display: flex; align-items: center; gap: 10px; }
     .ava { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--bg); color: var(--c); display: grid; place-items: center; font-weight: 700; }
@@ -270,7 +270,10 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     .step { border-radius: 999px; padding: 3px 10px; font-size: .8rem; font-weight: 600; white-space: nowrap; display: inline-block; }
     .step.ok { background: #DDF5E4; color: #14532D; } .step.todo { background: #FFF1D6; color: #92400E; }
     .addr { font-size: .86rem; color: #35503F; overflow-wrap: anywhere; }
-    .card .row { margin-top: 2px; }
+    .card .row { margin-top: auto; padding-top: 2px; }
+    .todo small { font-size: .8rem; opacity: .85; }
+    .note-box { font-size: .82rem; color: #4B6455; background: #F7FBF4; border-radius: 8px; padding: 6px 9px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .edit-card .note-box { -webkit-line-clamp: unset; display: block; }
     .btn-link { padding: 6px 12px; border: 1px solid #D6E6DA; border-radius: 999px; text-decoration: none; font-size: .86rem; font-weight: 600; }
     .issue { background: #F7FBF4; border: 1px dashed #BBD3C1; border-radius: 10px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
     .issue .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -348,7 +351,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
         })}
       </nav>}
       {!edit && <p class="box muted">Акция сейчас: {promoNow(today()).map((x, i) => `${i ? ' → потом ' : ''}${x.text} (до ${x.until.split('-').reverse().join('.')})`).join('') || 'закончилась'}. Каждому, кто купил книгу, положен код Fundan: за книгу 1 месяц, за набор 2 месяца.</p>}
-      {edit && <CrmCard c={edit} back={back} />}
+      {edit && <div class="edit-card"><CrmCard c={edit} back={back} /></div>}
       {edit && <CrmTemplates c={edit} />}
       {edit && PAID.includes(edit.status) && <CrmCodes c={edit} codes={codes} currentRef={refFor(edit)} />}
 
