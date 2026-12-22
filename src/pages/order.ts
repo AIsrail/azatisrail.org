@@ -1,6 +1,6 @@
 // Прием заявок с форм сайта прямо в CRM.
 import type { APIRoute } from 'astro';
-import { today } from '../lib/crm';
+import { today, cleanPartner } from '../lib/crm';
 export const prerender = false;
 
 const HOUR = 3600;
@@ -34,12 +34,14 @@ export const POST: APIRoute = async ({ request, url, locals, redirect }) => {
   if (hits.mine >= 5 || hits.total >= 200) return fail(429, 'Слишком много заявок подряд. Попробуйте позже.');
   await db.prepare('INSERT INTO form_hit (ip, at) VALUES (?, ?)').bind(ip, now).run();
 
+  const partner = cleanPartner(get('ref', 40));
   const offer = get('offer') === 'book' ? 'book' : 'other';
   const text = [
     `Заявка с сайта (${offer === 'book' ? 'книга' : 'сообщение'})`,
     email && `Email: ${email}`,
     get('org', 120) && `Организация: ${get('org', 120)}`,
     get('type', 60) && `Кто: ${get('type', 60)}`,
+    partner && `Партнер: ${partner}`,
     get('message', 1500),
   ].filter(Boolean).join('\n');
 
@@ -50,10 +52,10 @@ export const POST: APIRoute = async ({ request, url, locals, redirect }) => {
     id = open.results.find((c: any) => String(c.phone).replace(/\D/g, '').slice(-9) === digits.slice(-9))?.id;
   }
   if (id) {
-    await db.prepare("UPDATE contacts SET next_date=?, updated_at=datetime('now') WHERE id=?").bind(today(), id).run();
+    await db.prepare("UPDATE contacts SET next_date=?, partner=CASE WHEN partner='' THEN ? ELSE partner END, updated_at=datetime('now') WHERE id=?").bind(today(), partner, id).run();
   } else {
-    const row = await db.prepare("INSERT INTO contacts (name, phone, channel, offer, status, address, source) VALUES (?,?,'site',?,'new',?,'site') RETURNING id")
-      .bind(name || email || phone, phone, offer, get('address', 300)).first();
+    const row = await db.prepare("INSERT INTO contacts (name, phone, channel, offer, status, address, source, partner) VALUES (?,?,'site',?,'new',?,'site',?) RETURNING id")
+      .bind(name || email || phone, phone, offer, get('address', 300), partner).first();
     id = row.id;
   }
   await db.prepare("INSERT INTO events (contact_id, who, text) VALUES (?, 'in', ?)").bind(id, text).run();

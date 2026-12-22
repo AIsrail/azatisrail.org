@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { STATUSES, OFFERS, CHANNELS, SOURCES, PAID, amountOf, COOKIE, SECURITY_HEADERS, validSession } from '../../lib/crm';
+import { STATUSES, OFFERS, CHANNELS, SOURCES, PAID, amountOf, commissionOf, COOKIE, SECURITY_HEADERS, validSession } from '../../lib/crm';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ cookies, locals, redirect }) => {
@@ -12,8 +12,8 @@ export const GET: APIRoute = async ({ cookies, locals, redirect }) => {
     return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   };
   const lines = [
-    ['Имя', 'Телефон', 'Источник', 'Откуда пишет', 'Что хочет', 'Статус', 'Адрес', 'Заметка', 'Напомнить', 'Добавлен', 'Оплачено, сом', 'Дата оплаты', 'Книга отправлена', 'Дата отправки книги', 'Отправление'],
-    ...results.map((c: any) => [c.name, c.phone, SOURCES[c.source], CHANNELS[c.channel], OFFERS[c.offer], STATUSES[c.status], c.address, c.note, c.next_date, c.created_at, PAID.includes(c.status) ? amountOf(c) : '', c.paid_at, c.book_sent ? 'да' : 'нет', c.book_sent_at, c.track]),
+    ['Имя', 'Телефон', 'Источник', 'Откуда пишет', 'Что хочет', 'Статус', 'Адрес', 'Заметка', 'Напомнить', 'Добавлен', 'Оплачено, сом', 'Дата оплаты', 'Книга отправлена', 'Дата отправки книги', 'Отправление', 'Партнер', 'Комиссия партнеру, сом', 'Партнеру выплачено'],
+    ...results.map((c: any) => [c.name, c.phone, SOURCES[c.source], CHANNELS[c.channel], OFFERS[c.offer], STATUSES[c.status], c.address, c.note, c.next_date, c.created_at, PAID.includes(c.status) ? amountOf(c) : '', c.paid_at, c.book_sent ? 'да' : 'нет', c.book_sent_at, c.track, c.partner, c.partner && PAID.includes(c.status) ? commissionOf(c) : '', c.partner_paid_at]),
   ];
   return new Response('﻿' + lines.map((l) => l.map(cell).join(';')).join('\r\n'), {
     headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="clients.csv"' },

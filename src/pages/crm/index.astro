@@ -1,5 +1,5 @@
 ---
-import { STATUSES, OFFERS, PRICES, PAID, needsBook, PROMO, promoNow, replyInfo, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import { STATUSES, OFFERS, PRICES, PAID, needsBook, PROMO, promoNow, replyInfo, amountOf, commissionOf, cleanPartner, PARTNER_PCT, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 import CrmCard from '../../components/CrmCard.astro';
 import CrmCodes from '../../components/CrmCodes.astro';
 import CrmTemplates from '../../components/CrmTemplates.astro';
@@ -61,8 +61,8 @@ if (Astro.request.method === 'POST') {
       const sum = get('amount', 9).replace(/\D/g, '');
       const amount = sum ? Number(sum) : null;
       if (before && before.status !== values[4]) await addEvent(id, 'note', `Этап: ${STATUSES[values[4]]}`);
-      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, book_sent=?, book_sent_at=?, track=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), id).run();
-      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount, book_sent, book_sent_at, track) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200)).run();
+      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, book_sent=?, book_sent_at=?, track=?, partner=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), cleanPartner(get('partner')), id).run();
+      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount, book_sent, book_sent_at, track, partner) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), cleanPartner(get('partner'))).run();
       return Astro.redirect(id ? `/crm?id=${id}&saved=1` : '/crm?saved=1', 303);
     }
   } else if (authed && action === 'next') {
@@ -93,6 +93,17 @@ if (Astro.request.method === 'POST') {
       .bind(sent ? new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ') : '', codeId, id, sent ? 0 : 1).run();
     if (res.meta.changes) await addEvent(id, sent ? 'out' : 'note', sent ? 'Код Fundan отправлен клиенту' : 'Отметка об отправке кода снята');
     return Astro.redirect(`/crm?id=${id}`, 303);
+  } else if (authed && action === 'payout') {
+    const id = Number(get('id'));
+    const paid = get('paid') === 'yes';
+    const res = await db.prepare("UPDATE contacts SET partner_paid_at=? WHERE id=? AND partner<>'' AND (partner_paid_at<>'')=?")
+      .bind(paid ? today() : '', id, paid ? 0 : 1).run();
+    if (res.meta.changes) await addEvent(id, 'note', paid ? 'Партнеру выплачено' : 'Отметка о выплате партнеру снята');
+    return Astro.redirect('/crm?view=money', 303);
+  } else if (authed && action === 'partner_add') {
+    const code = cleanPartner(get('code'));
+    if (code) await db.prepare('INSERT INTO partners (code, name) VALUES (?, ?) ON CONFLICT(code) DO UPDATE SET name=excluded.name').bind(code, get('pname', 100)).run();
+    return Astro.redirect('/crm?view=money', 303);
   } else if (authed && action === 'event') {
     const id = Number(get('id'));
     const text = get('text', 2000);
@@ -140,6 +151,7 @@ let all: any[] = [];
 let edit: any = null;
 let history: any[] = [];
 let codes: any[] = [];
+let partners: any[] = [];
 if (authed) {
   all = (await db.prepare("SELECT c.*, (SELECT COUNT(*) FROM codes k WHERE k.contact_id = c.id) AS codes_n, (SELECT COUNT(*) FROM codes k WHERE k.contact_id = c.id AND k.sent_at <> '') AS codes_sent FROM contacts c ORDER BY updated_at DESC, id DESC").all()).results;
   const evs = (await db.prepare("SELECT contact_id, who, text, datetime(created_at, '+6 hours') AS at FROM events ORDER BY id").all()).results;
@@ -151,6 +163,7 @@ if (authed) {
     (!src || c.source === src) &&
     (!status || (status === 'due' ? c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status) : c.status === status)) &&
     (!needle || `${c.name} ${c.phone} ${c.address} ${c.note}`.toLocaleLowerCase('ru').includes(needle)));
+  partners = (await db.prepare('SELECT code, name FROM partners ORDER BY code').all()).results;
   if (editId) edit = all.find((c) => String(c.id) === editId) ?? null;
   if (edit) codes = (await db.prepare('SELECT * FROM codes WHERE contact_id=? ORDER BY id DESC').bind(edit.id).all()).results;
   if (edit) history = (await db.prepare("SELECT who, text, datetime(created_at, '+6 hours') AS at FROM events WHERE contact_id=? ORDER BY id DESC").bind(edit.id).all()).results;
@@ -197,13 +210,19 @@ const shift = (n: number) => {
 const monthLink = (m: string) => `/crm?view=money&m=${m}${src ? `&src=${encodeURIComponent(src)}` : ''}`;
 const monthPaid = picked.filter((c) => PAID.includes(c.status) && c.paid_at.startsWith(month)).sort((a, b) => b.paid_at.localeCompare(a.paid_at));
 const undated = picked.filter((c) => PAID.includes(c.status) && !c.paid_at);
+// Учет партнеров: только оплаченные продажи с кодом.
+const partnerCodes = [...new Set([...partners.map((p) => p.code), ...all.filter((c) => c.partner).map((c) => c.partner)])];
+const partnerRows = partnerCodes.map((code) => {
+  const sales = all.filter((c) => c.partner === code && PAID.includes(c.status));
+  return { code, name: partners.find((p) => p.code === code)?.name ?? '', sales, due: sales.reduce((n, c) => n + commissionOf(c), 0), paid: sales.filter((c) => c.partner_paid_at).reduce((n, c) => n + commissionOf(c), 0) };
+});
 const owing = picked.filter((c) => c.status === 'wait');
 const total = (list: any[]) => list.reduce((sum, c) => sum + amountOf(c), 0).toLocaleString('ru-RU');
 const kpiAwait = picked.filter((c) => c.reply?.awaiting && !['done', 'no'].includes(c.status)).length;
 const kpiIssue = picked.filter((c) => needsBook(c) && (!c.book_sent || !c.codes_sent)).length;
 const kpiPay = owing.length;
 const monthNow = all.filter((c) => PAID.includes(c.status) && c.paid_at.startsWith(today().slice(0, 7)));
-const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '', track: '' };
+const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '', track: '', partner: '', partner_paid_at: '' };
 ---
 <!DOCTYPE html>
 <html lang="ru">
@@ -401,6 +420,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <label>Дата отправки книги<input type="date" name="book_sent_at" value={form.book_sent_at} /></label>
           </div>
           <label style="margin-top:10px">Как отправили: перевозчик, номер отправления<input name="track" value={form.track} /></label>
+ <label style="margin-top:10px">Партнер (код, например ALIYA)<input name="partner" value={form.partner} maxlength="20" /></label>
           <label style="margin-top:10px">Адрес доставки<input name="address" value={form.address} /></label>
           <label style="margin-top:10px">Заметка<textarea name="note">{form.note}</textarea></label>
           <div class="row"><button>Сохранить</button>{edit && <a href="/crm">Закрыть</a>}</div>
@@ -458,7 +478,26 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
           {monthPaid.map((c) => (
             <p class="box item"><a href={`/crm?id=${c.id}`}>{c.paid_at.slice(8)}.{c.paid_at.slice(5, 7)} · {c.name || c.phone}</a><b>{total([c])} сом</b></p>
           ))}
-          <h2>Ждем оплату: {total(owing)} сом</h2>
+          <h2 style="margin-top:14px">Партнеры: {PARTNER_PCT}% от оплаты книги</h2>
+          <p class="muted">Считаем только оплаченных (оплатил или закрыт). Выплаты вы делаете сами, здесь отметка, кому еще должны.</p>
+          {partnerRows.map((p) => (
+            <section class="box">
+              <p><b>{p.code}</b>{p.name ? ` · ${p.name}` : ''}</p>
+              <p>Оплаченных продаж: <b>{p.sales.length}</b> · положено: <b>{p.due.toLocaleString('ru-RU')} сом</b> · выплачено: <b>{p.paid.toLocaleString('ru-RU')} сом</b> · <span class={p.due - p.paid > 0 ? 'warn' : ''}>осталось выплатить: <b>{(p.due - p.paid).toLocaleString('ru-RU')} сом</b></span></p>
+              {p.sales.map((c: any) => (
+                <p class="item"><a href={`/crm?id=${c.id}`}>{c.name || c.phone}</a><span>{amountOf(c).toLocaleString('ru-RU')} сом → {commissionOf(c).toLocaleString('ru-RU')} сом</span>
+                  <form method="post" class="row" style="margin:0"><input type="hidden" name="action" value="payout" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="paid" value={c.partner_paid_at ? 'no' : 'yes'} />
+                    <button class={c.partner_paid_at ? 'on-yes small' : 'small'}>{c.partner_paid_at ? `Выплачено ${c.partner_paid_at.slice(8)}.${c.partner_paid_at.slice(5, 7)}` : 'Отметить выплаченным'}</button></form></p>
+              ))}
+              {!p.sales.length && <p class="muted">Оплаченных продаж пока нет.</p>}
+            </section>
+          ))}
+          {!partnerRows.length && <p class="muted">Партнеров пока нет. Код появится, когда клиент придет по ссылке azatisrail.org/book/?ref=КОД или вы впишете его в карточке.</p>}
+          <form method="post" class="box row"><input type="hidden" name="action" value="partner_add" />
+            <input name="code" placeholder="Код: ALIYA" maxlength="20" required style="width:auto;flex:1;min-width:120px" />
+            <input name="pname" placeholder="Имя партнера" maxlength="100" style="width:auto;flex:2;min-width:160px" />
+            <button>Добавить партнера</button></form>
+          <h2 style="margin-top:14px">Ждем оплату: {total(owing)} сом</h2>
           <div class="cards">{owing.map((c) => <CrmCard c={c} back={back} />)}</div>
           {!owing.length && <p class="muted">Никто не должен.</p>}
           {undated.length > 0 && (

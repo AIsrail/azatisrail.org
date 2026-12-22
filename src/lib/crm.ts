@@ -22,6 +22,10 @@ export const needsBook = (c: { status: string; offer: string }) => PAID.includes
 export const ruDate = (d: string) => (d ? d.split('-').reverse().join('.') : '');
 // Своя сумма, если указана, иначе обычная цена предложения.
 export const amountOf = (c: { amount?: number | null; offer: string }) => c.amount ?? PRICES[c.offer] ?? 0;
+// Партнерам за проданную книгу положено 15% от фактической оплаты. Выплаты владелец делает сам, здесь только учет.
+export const PARTNER_PCT = 15;
+export const commissionOf = (c: { amount?: number | null; offer: string }) => Math.round((amountOf(c) * PARTNER_PCT) / 100);
+export const cleanPartner = (v: unknown) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
 export const CHANNELS: Record<string, string> = {
   whatsapp: 'WhatsApp',
   messenger: 'Messenger',

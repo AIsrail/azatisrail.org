@@ -22,6 +22,7 @@ const book = needsBook(c);
     <span class="chip chip-src">{SOURCES[c.source]}</span>
     <span class="chip">{OFFERS[c.offer]}</span>
     {!compact && <span class="chip chip-ch">{CHANNELS[c.channel]}</span>}
+    {c.partner && <span class="chip chip-date">Партнер {c.partner}</span>}
     {c.next_date && <span class="chip chip-date">Напомнить {ruDate(c.next_date)}</span>}
   </div>
   <div class={`todo tone-${todo.tone}`}><span>Что делать</span><b>{todo.text}</b>{todo.then && <small>Потом: {todo.then}</small>}</div>
