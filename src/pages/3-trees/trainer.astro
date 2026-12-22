@@ -166,6 +166,56 @@ import Base from '../../layouts/Base.astro';
     .tz-step { background: #fff !important; border: 1px solid #999 !important; color: #111; break-inside: avoid; }
     .tz-step-n { color: #111; }
   }
+  /* силуэт дерева: крона и ствол */
+  .tz-crown { border: 0 !important; background: none !important; box-shadow: none !important; padding: 3.2rem 2rem 2.6rem; }
+  .tz-crown.closed { min-height: 9rem; }
+  .tz-canopy { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tz-canopy path { fill: #0D3627; stroke: #3BE3A5; stroke-width: 2px; }
+  .dry .tz-canopy path { fill: #2E2016; stroke: #C98A5C; }
+  .tz-crown.active .tz-canopy { filter: drop-shadow(0 0 14px rgba(233,196,106,.85)); }
+  .tz-crown.active .tz-canopy path { stroke: #E9C46A; stroke-width: 3px; }
+  .tz-crown.active::after, .tz-trunk.active::after { display: none; }
+  .tz-crown h3 { color: #FFF3CE; font-size: .9rem !important; }
+  .tz-crown .tz-note, .tz-trunk .tz-note { color: #D5EAE0; }
+  .tz-leaf, .dry .tz-leaf { backdrop-filter: none; background: #061B13; border-color: #2A7D5C; }
+  .dry .tz-leaf { background: #1B120B; border-color: #8A5C3C; }
+  .tz-leaf label { color: #E4F3EC !important; }
+  .tz-key { background: #FFF3D2; color: #20170A; font-size: 1.05rem; line-height: 1.45; border: 2px solid #E9C46A; text-align: center; }
+  .tz-done[aria-disabled="true"] { opacity: 1; background: #07201A; color: #A9CDBE; border-color: #4C8F74; }
+  .tz-trunk { width: min(100%, 27rem); background: none; border: 0; box-shadow: none; border-radius: 0; padding: 1.3rem 11% 1.6rem; position: relative; }
+  .tz-bark { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tz-bark path { fill: #2E2010; stroke: #E9C46A; stroke-width: 2px; }
+  .tz-trunk.active .tz-bark { filter: drop-shadow(0 0 16px rgba(233,196,106,.8)); }
+  .tz-trunk .tz-card:not(.tz-key) { background: #150E06; }
+  .tz-tree.wide { width: min(68rem, calc(100vw - 1.2rem)); margin-left: 50%; transform: translateX(-50%); }
+  .tz-tree.wide .tz-crown, .tz-tree.wide .tz-roots { width: min(100%, 40rem); margin-left: auto; margin-right: auto; }
+  .tz-tree.wide .tz-limbs { max-width: 40rem; margin-left: auto; margin-right: auto; }
+  .tz-tree.wide .tz-trunk { width: 100%; padding-left: 6%; padding-right: 6%; }
+  .ag-scroll { overflow-x: auto; padding: .4rem 0 .6rem; position: relative; }
+  .ag { display: grid; grid-template-columns: 2.1rem repeat(5, minmax(9.6rem, 1fr)); gap: .45rem; min-width: 51rem; }
+  .ag-num { position: sticky; left: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; background: #2E2010; font-weight: 800; color: #FFE7A8; box-shadow: .55rem 0 0 #2E2010; }
+  .ag-del { font: inherit; border: 0; background: none; color: #B9A57E; cursor: pointer; padding: 0 .3rem; }
+  .ag-cell { display: flex; }
+  .tr .ag textarea { margin: 0; min-height: 3.6rem; font-size: .88rem; line-height: 1.4; padding: .5rem .55rem; background: #100A04; border-color: #6B5530; resize: none; }
+  .ag-cell.locked { opacity: .32; }
+  .ag-cell.locked textarea { border-style: dashed; cursor: not-allowed; }
+  .tr .ag .now textarea { border: 2px solid #E9C46A; box-shadow: 0 0 14px rgba(233,196,106,.7); background: #241A09; }
+  .ag-head { padding: .45rem .3rem; border-radius: 10px; font-size: .76rem; font-weight: 700; text-align: center; background: #1A1207; color: #8F8166; border: 1px solid #4A3B20; }
+  .ag-head.on { background: linear-gradient(135deg, #FFF0C4, #E9C46A); color: #15120A; border-color: #E9C46A; }
+  .ag-text { display: block; padding: .5rem .55rem; border-radius: 10px; border: 1px solid #6B5530; background: #100A04; font-size: .82rem; line-height: 1.4; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ag-text:empty { opacity: .35; border-style: dashed; }
+  .tr-btn:disabled { opacity: .4; cursor: default; transform: none; }
+  .ag-plus { margin: .2rem 0 .4rem; }
+  .ag-more { margin-top: .6rem; }
+  .ag-more summary { cursor: pointer; font-size: .85rem; color: #D5C49A; }
+  .ag-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .5rem; }
+  @media print {
+    .tz-canopy, .tz-bark { display: none; }
+    .tz-tree.wide { width: auto; margin: 0; transform: none; }
+    .ag { min-width: 0; grid-template-columns: 1.4rem repeat(5, 1fr); }
+    .ag-num, .ag-text, .ag-head, .tz-key { background: #fff !important; color: #111 !important; border-color: #999; }
+    .ag-text { font-size: .7rem; }
+  }
 </style>
 
 <div class="tr">
@@ -218,7 +268,7 @@ import Base from '../../layouts/Base.astro';
   var tabs = document.getElementById('tabs');
   var STEPS = ['1. Проблема', '2. Цели', '3. Действия', '4. Мои деревья'];
   var step = 0, cur = 0, msg = '';
-  var MIN = 2, MAX = 5, MAXPICK = 4, MAXSTEPS = 10;
+  var MIN = 2, MAX = 5, MAXPICK = 4, MINSTEPS = 5, MAXSTEPS = 20;
   // Порядок из руководства: шаги 9–13 дерева действий
   var COLS = [
     { k: 'what', t: 'Шаг', hint: 'Что сделать' },
@@ -230,7 +280,7 @@ import Base from '../../layouts/Base.astro';
   var PHASES = ['Шаг 9: действия, снизу вверх', 'Шаг 10: индикаторы', 'Шаг 11: расходы', 'Шаг 12: риски', 'Шаг 13: устойчивость'];
 
   function newAct() { return { what: '', ind: '', cost: '', risk: '', sus: '', when: '', who: '' }; }
-  function newCause() { return { c: '', goal: '', pick: false, phase: 1, acts: [newAct()] }; }
+  function newCause() { var acts = []; while (acts.length < MINSTEPS) acts.push(newAct()); return { c: '', goal: '', pick: false, acts: acts }; }
   function blank() { return { problem: '', main: '', effects: ['', ''], results: ['', ''], causes: [newCause(), newCause()], open: 1, gopen: 1 }; }
   function normalize(d) {
     while (d.causes.length < MIN) d.causes.push(newCause());
@@ -240,10 +290,11 @@ import Base from '../../layouts/Base.astro';
     while (d.results.length < d.causes.length) d.results.push('');
     d.effects.length = d.results.length = d.causes.length;
     d.causes.forEach(function (c) {
-      c.phase = c.phase || 1; c.pick = !!c.pick;
-      c.acts = (c.acts && c.acts.length ? c.acts : [newAct()]).map(function (a) {
+      c.pick = !!c.pick;
+      c.acts = (c.acts || []).map(function (a) {
         var b = newAct(); for (var k in a) b[k] = a[k]; return b;
       });
+      while (c.acts.length < MINSTEPS) c.acts.push(newAct());
     });
     d.open = d.open || 1; d.gopen = d.gopen || 1;
     return d;
@@ -320,11 +371,24 @@ import Base from '../../layouts/Base.astro';
     });
     return n;
   }
+  function canopy() {
+    function pt(a, k) {
+      var c = Math.cos(a), q = Math.sin(a);
+      return (200 + 180 * k * (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), .6)).toFixed(1) + ' ' + (130 + 112 * k * (q < 0 ? -1 : 1) * Math.pow(Math.abs(q), .6)).toFixed(1);
+    }
+    var n = 16, step = 2 * Math.PI / n, d = 'M' + pt(0, 1);
+    for (var i = 0; i < n; i++) d += ' Q' + pt((i + .5) * step, 1.13) + ' ' + pt((i + 1) * step, 1);
+    return svg('tz-canopy', '0 0 400 260', [['path', { d: d + 'Z', 'vector-effect': 'non-scaling-stroke' }]]);
+  }
+  function bark() {
+    return svg('tz-bark', '0 0 100 100', [['path', { d: 'M9 0 C3 14 4 84 0 100 L100 100 C96 84 97 14 91 0 Z', 'vector-effect': 'non-scaling-stroke' }]]);
+  }
   // kind: 1 проблемы (сухие листья), 2 целей (зелень), 3 действий (монеты-плоды)
   var LEAVES = [[7,42],[13,22],[24,9],[38,3],[52,7],[66,2],[79,10],[90,24],[96,46],[93,70],[82,90],[60,97],[37,96],[14,88],[4,66]];
   var COINS = [[10,30],[31,4],[73,4],[93,34],[95,80],[70,97],[25,97],[3,82]];
   function crownArt(kind) {
     var d = el('div', { class: 'tz-deco', 'aria-hidden': 'true' });
+    d.appendChild(canopy());
     LEAVES.forEach(function (p, i) {
       if (kind === 1 && i % 2) return;
       d.appendChild(el('i', { style: 'left:' + p[0] + '%;top:' + p[1] + '%;animation-delay:-' + (i % 5) + 's' }));
@@ -364,6 +428,7 @@ import Base from '../../layouts/Base.astro';
     if (state !== 'closed') nodes.forEach(function (n) { if (n) inner.appendChild(n); });
     var z = el('div', { class: 'tz tz-' + part + ' ' + state });
     if (part === 'crown') z.appendChild(crownArt(2));
+    if (part === 'trunk') z.appendChild(bark());
     z.appendChild(inner);
     return z;
   }
@@ -412,7 +477,6 @@ import Base from '../../layouts/Base.astro';
       var c = data.causes[i];
       COLS.forEach(function (col) { if (!c.acts.every(function (a) { return has(a[col.k]); })) m.push(col.t.toLowerCase() + ' у каждого шага'); });
       if (picked().length < MIN) m.push('выберите не меньше 2 задач');
-      if (!m.length && c.phase < COLS.length) m.push('нажмите кнопку под жёлтой рамкой');
     }
     return m;
   }
@@ -505,11 +569,64 @@ import Base from '../../layouts/Base.astro';
     return c;
   }
 
+  // таблица в стволе: шаг 1 внизу, справа индикаторы, расходы, риски, устойчивость
+  var HEADS = ['9. Действия', '10. Индикаторы', '11. Расходы', '12. Риски', '13. Устойчивость'];
+  var lastCol = -1;
+  function actGrid(c, edit) {
+    var g = el('div', { class: 'ag' + (edit ? ' ag-edit' : '') });
+    for (var j = c.acts.length - 1; j >= 0; j--) (function (a, j) {
+      var num = el('div', { class: 'ag-num' }, el('span', { text: String(j + 1) }));
+      if (edit && j >= MINSTEPS) num.appendChild(el('button', { type: 'button', class: 'ag-del', 'aria-label': 'Удалить шаг ' + (j + 1), text: '×', onclick: function () {
+        if (COLS.some(function (col) { return has(a[col.k]); }) && !confirm('Удалить шаг ' + (j + 1) + '?')) return;
+        c.acts.splice(j, 1); save(); render();
+      } }));
+      g.appendChild(num);
+      COLS.forEach(function (col, k) {
+        if (!edit) { g.appendChild(el('div', { class: 'ag-cell ag-text', text: a[col.k] || '' })); return; }
+        var t = el('textarea', { rows: '2', 'aria-label': col.t + ', шаг ' + (j + 1), placeholder: col.t + ' ' + (j + 1), 'data-row': j, 'data-col': k });
+        t.value = a[col.k] || '';
+        t.addEventListener('input', function () { a[col.k] = t.value; save(); meter(); });
+        g.appendChild(el('div', { class: 'ag-cell' }, t));
+      });
+    })(c.acts[j], j);
+    g.appendChild(el('div', { class: 'ag-num' }));
+    HEADS.forEach(function (h) { g.appendChild(el('div', { class: 'ag-head', text: h })); });
+    return el('div', { class: 'ag-scroll' }, g);
+  }
+  // открывает ячейки по одной: снизу вверх, потом следующий столбец
+  function refreshGrid() {
+    var g = app.querySelector('.ag-edit');
+    if (!g) return;
+    var c = data.causes[picked()[cur]], now = null, unlocked = true, col = COLS.length - 1;
+    COLS.forEach(function (cl, k) {
+      var prev = unlocked;
+      c.acts.forEach(function (a, j) {
+        var t = g.querySelector('[data-row="' + j + '"][data-col="' + k + '"]');
+        var open = has(a[cl.k]) || prev;
+        t.disabled = !open;
+        var isNow = open && !has(a[cl.k]) && !now;
+        if (isNow) { now = t; col = k; }
+        t.parentNode.className = 'ag-cell' + (open ? '' : ' locked') + (isNow ? ' now' : '');
+        prev = prev && has(a[cl.k]);
+      });
+      unlocked = prev;
+    });
+    g.querySelectorAll('.ag-head').forEach(function (h, k) { h.classList.toggle('on', k === col); });
+    var plus = document.getElementById('plus');
+    if (plus) plus.disabled = !c.acts.every(function (a) { return has(a.what); });
+    if (col !== lastCol) {
+      var head = g.querySelectorAll('.ag-head')[col], sc = g.parentNode;
+      if (lastCol !== -1 || col) sc.scrollTo({ left: head.offsetLeft - 44, behavior: 'smooth' });
+      lastCol = col;
+    }
+  }
+
   function stepActions() {
     var how = howto([
       'Корень: задача из дерева целей. Ветви: её результат.',
-      'В стволе расписывайте шаги снизу вверх, как будто лезете за яблоком.',
-      'Потом напротив каждого шага: индикатор, расходы, риск, устойчивость.',
+      'Начните с нижней ячейки действий. Заполнили, и открывается следующая выше: как будто лезете за яблоком.',
+      'Нужно не меньше 5 шагов. Кнопка «+» добавит ещё, всего до 20.',
+      'Когда действия готовы, по очереди открываются столбцы справа: индикаторы, расходы, риски, устойчивость.',
     ]);
     var list = picked();
     var out = [how, chooser()];
@@ -524,38 +641,24 @@ import Base from '../../layouts/Base.astro';
     out.push(chips);
 
     var i = list[cur], c = data.causes[i];
-    var roots = zone('roots', 'open', 'Корень: задача (шаг 7)', '', [el('div', { class: 'tz-card', text: c.goal || 'Задача не заполнена, вернитесь на шаг 2' })]);
-    var cards = c.acts.map(function (a, j) {
-      var box = el('div', { class: 'tz-step' });
-      var head = el('div', { class: 'tz-step-n' }, el('span', { text: 'Шаг ' + (j + 1) }));
-      if (c.acts.length > 1) head.appendChild(delBtn('Удалить шаг', COLS.some(function (col) { return has(a[col.k]); }), function () { c.acts.splice(j, 1); }));
-      box.appendChild(head);
-      COLS.slice(0, c.phase).forEach(function (col, k) {
-        var f = area(k ? col.t : '', a, col.k, col.hint);
-        if (k === c.phase - 1) f.className = 'tz-now';
-        box.appendChild(f);
-      });
-      var more = el('details', {}, el('summary', { text: 'Сроки и ответственный' }), area('Сроки', a, 'when', 'Например: 1 месяц', '1'), area('Ответственный', a, 'who', 'Кто делает', '1'));
-      if (has(a.when) || has(a.who)) more.open = true;
-      box.appendChild(more);
-      return box;
+    lastCol = -1;
+    var roots = zone('roots', 'open', 'Корень: задача (шаг 7)', '', [el('div', { class: 'tz-card tz-key', text: c.goal || 'Задача не заполнена, вернитесь на шаг 2' })]);
+    var plus = c.acts.length < MAXSTEPS ? el('div', { class: 'tz-ctl ag-plus' }, el('button', { type: 'button', id: 'plus', class: 'tr-btn', text: '+ шаг ' + (c.acts.length + 1), onclick: function () {
+      c.acts.push(newAct()); save(); render();
+      var t = app.querySelector('.ag-edit [data-row="' + (c.acts.length - 1) + '"][data-col="0"]'); if (t) t.focus();
+    } })) : null;
+    var more = el('details', { class: 'ag-more' }, el('summary', { text: 'Сроки и ответственные (по желанию)' }));
+    c.acts.forEach(function (a, j) {
+      more.appendChild(el('div', { class: 'ag-pair' }, area('Шаг ' + (j + 1) + ': сроки', a, 'when', 'Например: 1 месяц', '1'), area('Ответственный', a, 'who', 'Кто делает', '1')));
     });
-    var total = el('p', { class: 'tz-note', id: 'budget' });
-    var add = c.acts.length < MAXSTEPS ? el('div', { class: 'tz-ctl' }, addBtn('+ Следующий шаг', function () { c.acts.push(newAct()); })) : null;
-    var next = c.phase < COLS.length ? el('div', {},
-      el('div', { class: 'tz-ctl' }, el('button', { type: 'button', class: 'tr-btn main', text: 'Открыть: ' + PHASES[c.phase].split(': ')[1] + ' →', onclick: function () {
-        if (!c.acts.every(function (a) { return has(a[COLS[c.phase - 1].k]); })) { msg = 'Заполните «' + COLS[c.phase - 1].t + '» у каждого шага.'; render(); return; }
-        msg = ''; c.phase++; save(); render(); focusActive();
-      } })),
-      msg ? el('p', { class: 'tz-msg', role: 'alert', text: msg }) : null) : null;
-    // снизу вверх: первый шаг внизу ствола
-    var trunk = zone('trunk', c.phase < COLS.length ? 'active' : 'open', 'Ствол: ' + PHASES[c.phase - 1], '',
-      [next, add, el('div', { class: 'tz-steps' }, ...cards.reverse()), total]);
-    var crown = zone('crown', 'open', 'Ветви: результат (шаг 8)', '', [el('div', { class: 'tz-card', text: data.results[i] || 'Результат не заполнен, вернитесь на шаг 2' })]);
+    var trunk = zone('trunk', 'open', 'Ствол: план по шагам, снизу вверх', '', [plus, actGrid(c, true), el('p', { class: 'tz-note', id: 'budget' }), more]);
+    var crown = zone('crown', 'open', 'Ветви: результат (шаг 8)', '', [el('div', { class: 'tz-card tz-key', text: data.results[i] || 'Результат не заполнен, вернитесь на шаг 2' })]);
     crown.querySelector('.tz-in').appendChild(cur < list.length - 1
       ? doneBtn('Дальше: следующее дерево действий →', function () { cur++; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); })
       : doneBtn('Дальше: мои деревья →', function () { go(3); }));
-    out.push(tree(3, crown, trunk, roots));
+    var t = tree(3, crown, trunk, roots);
+    t.classList.add('wide');
+    out.push(t);
     return out;
   }
 
@@ -601,6 +704,7 @@ import Base from '../../layouts/Base.astro';
     document.getElementById('area').setAttribute('d', line + ' L200 56 L0 56 Z');
     var b = document.getElementById('budget');
     if (b && step === 2) { var i = picked()[cur]; if (i !== undefined) b.textContent = 'Расходы по этой задаче: ' + money(sum(data.causes[i].acts)); }
+    refreshGrid();
     refreshDone();
   }
   function coinRain() {
@@ -616,24 +720,17 @@ import Base from '../../layouts/Base.astro';
       return el('div', { class: 'tr-tree' }, el('h2', { text: title }), tree(kind,
         zone('crown', 'open', crownT, '', [crown]), zone('trunk', 'open', trunkT, '', [trunk]), zone('roots', 'open', rootsT, '', [roots])));
     }
-    function box(t) { return el('div', { class: 'tz-card', text: t }); }
+    function box(t) { return el('div', { class: 'tz-card tz-key', text: t }); }
     var out = [
       one(1, 'Дерево проблем', 'Последствия', full(data.effects, 'tz-leaf'), 'Проблема', box(data.problem || 'Не записана'), 'Причины', full(causeTexts(), 'tz-root')),
       one(2, 'Дерево целей', 'Результаты', full(data.results, 'tz-leaf'), 'Основная цель', box(data.main || 'Не записана'), 'Задачи', full(data.causes.map(function (c) { return c.goal; }), 'tz-root')),
     ];
     picked().forEach(function (i, n) {
       var c = data.causes[i];
-      var steps = el('div', { class: 'tz-steps' }, ...c.acts.map(function (a, j) {
-        var d = el('div', { class: 'tz-step' }, el('strong', { text: (j + 1) + '. ' + (a.what || 'Шаг не записан') }));
-        var ul = el('ul', {});
-        COLS.slice(1).concat([{ k: 'when', t: 'Сроки' }, { k: 'who', t: 'Ответственный' }]).forEach(function (col) {
-          if (has(a[col.k])) ul.appendChild(el('li', { text: col.t + ': ' + a[col.k] }));
-        });
-        d.appendChild(ul);
-        return d;
-      }).reverse());
-      out.push(one(3, 'Дерево действий ' + (n + 1), 'Результат', box(data.results[i] || 'Не записан'),
-        'План: расходы ' + money(sum(c.acts)), steps, 'Задача', box(c.goal || 'Не записана')));
+      var t = one(3, 'Дерево действий ' + (n + 1), 'Результат', box(data.results[i] || 'Не записан'),
+        'План: расходы ' + money(sum(c.acts)), actGrid(c, false), 'Задача', box(c.goal || 'Не записана'));
+      t.classList.add('wide');
+      out.push(t);
     });
     return out;
   }
@@ -718,7 +815,10 @@ import Base from '../../layouts/Base.astro';
           s('Дать сертификаты', '50 шт', '20$', 'Не успеть напечатать: заказать заранее', 'Сертификат повышает доверие к курсам')] },
         { c: 'Нет поддержки', goal: 'Есть поддержка', pick: true, phase: 5, acts: [
           s('Найти наставников из местных предпринимателей', '5 чел', '0$', 'Наставники заняты: взять запасных', 'Наставники работают и после проекта'),
-          s('Проводить встречи с участниками', '1 раз в неделю', '200$', 'Участники перестанут ходить: удобное время', 'Встречи становятся клубом')] },
+          s('Проводить встречи с участниками', '1 раз в неделю', '200$', 'Участники перестанут ходить: удобное время', 'Встречи становятся клубом'),
+          s('Помочь с бизнес-планами', '20 планов', '300$', 'Планы не доделают: сроки на встречах', 'Шаблон остаётся участникам'),
+          s('Познакомить с банками и фондами', '3 встречи', '50$', 'Банки не придут: пригласить заранее', 'Контакты сохраняются'),
+          s('Отметить лучшие идеи', '5 идей', '100$', 'Мало заявок: напомнить участникам', 'Победители становятся наставниками')] },
       ],
     });
     cur = 0; save(); render();
