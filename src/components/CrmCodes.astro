@@ -1,9 +1,10 @@
 ---
 // Блок «Доступ к Fundan» в карточке оплатившего клиента.
 import { PLANS } from '../lib/fundan';
-import { waNumber } from '../lib/crm';
+import { waNumber, giftPlan } from '../lib/crm';
 const { c, codes, currentRef } = Astro.props;
 const phone = waNumber(c.phone);
+const gift = giftPlan(c);
 const issued = codes.some((x: any) => x.ref === currentRef);
 ---
 <section class="box">
@@ -23,7 +24,7 @@ const issued = codes.some((x: any) => x.ref === currentRef);
           <input type="hidden" name="action" value="code" />
           <input type="hidden" name="id" value={c.id} />
           <input type="hidden" name="plan" value={k} />
-          <button class="small">{v}</button>
+          <button class={k === gift ? 'small' : 'small plain'}>{v}{k === gift ? ' (положено)' : ''}</button>
         </form>
       ))}
     </div>

@@ -1,5 +1,5 @@
 ---
-import { STATUSES, OFFERS, PRICES, PAID, needsBook, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import { STATUSES, OFFERS, PRICES, PAID, needsBook, PROMO, promoNow, replyInfo, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 import CrmCard from '../../components/CrmCard.astro';
 import CrmCodes from '../../components/CrmCodes.astro';
 import CrmTemplates from '../../components/CrmTemplates.astro';
@@ -133,7 +133,11 @@ let edit: any = null;
 let history: any[] = [];
 let codes: any[] = [];
 if (authed) {
-  all = (await db.prepare('SELECT * FROM contacts ORDER BY updated_at DESC, id DESC').all()).results;
+  all = (await db.prepare('SELECT c.*, (SELECT COUNT(*) FROM codes k WHERE k.contact_id = c.id) AS codes_n FROM contacts c ORDER BY updated_at DESC, id DESC').all()).results;
+  const evs = (await db.prepare("SELECT contact_id, who, text, datetime(created_at, '+6 hours') AS at FROM events ORDER BY id").all()).results;
+  const byContact = new Map<number, any[]>();
+  for (const e of evs) byContact.set(e.contact_id, [...(byContact.get(e.contact_id) ?? []), e]);
+  for (const c of all) c.reply = replyInfo(c, byContact.get(c.id) ?? []);
   const needle = q.toLocaleLowerCase('ru');
   rows = all.filter((c) =>
     (!src || c.source === src) &&
@@ -161,15 +165,15 @@ const due = picked.filter((c) => c.next_date && c.next_date <= today() && !['don
 const money = paidSum(picked);
 // Каждый клиент попадает только в первый подходящий раздел «Сегодня».
 const shown = new Set<number>();
-const section = (title: string, test: (c: any) => boolean) => {
-  const list = picked.filter((c) => !shown.has(c.id) && !['done', 'no'].includes(c.status) && test(c));
+const section = (title: string, test: (c: any) => boolean, withDone = false) => {
+  const list = picked.filter((c) => !shown.has(c.id) && (withDone ? c.status !== 'no' : !['done', 'no'].includes(c.status)) && test(c));
   list.forEach((c) => shown.add(c.id));
   return { title, list };
 };
 const sections = [
   section('Пора напомнить', (c) => c.next_date && c.next_date <= today()),
   section('Новые, ответить', (c) => c.status === 'new'),
-  section('Оплатили, отправить книгу', (c) => needsBook(c) && !c.book_sent),
+  section('Оплатили: отправить книгу или выдать код Fundan', (c) => needsBook(c) && (!c.book_sent || !c.codes_n), true),
   section('Оплатили, отдать доступ', (c) => c.status === 'paid'),
   section('Ждем оплату', (c) => c.status === 'wait'),
   section('Ответили, напоминание не назначено', (c) => c.status === 'replied' && !c.next_date),
@@ -283,6 +287,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
           return list.length ? <a href={link(status, k)} class={src === k ? 'on' : ''}>{v}: {list.length}{paidSum(list) ? ` · оплачено ${paidSum(list).toLocaleString('ru-RU')}` : ''}</a> : null;
         })}
       </nav>}
+      {!edit && <p class="box muted">Акция сейчас: {promoNow(today()).map((x, i) => `${i ? ' → потом ' : ''}${x.text} (до ${x.until.split('-').reverse().join('.')})`).join('') || 'закончилась'}. Каждому, кто купил книгу, положен код Fundan: за книгу 1 месяц, за набор 2 месяца.</p>}
       {edit && <CrmCard c={edit} back={back} />}
       {edit && <CrmTemplates c={edit} />}
       {edit && PAID.includes(edit.status) && <CrmCodes c={edit} codes={codes} currentRef={refFor(edit)} />}

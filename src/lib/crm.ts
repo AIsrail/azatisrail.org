@@ -91,3 +91,27 @@ export const waNumber = (phone: string) => {
   const d = String(phone).replace(/\D/g, '');
   return d.length === 10 && d.startsWith('0') ? `996${d.slice(1)}` : d;
 };
+
+// Акция в два этапа: до 31 декабря набор Fundan + книга, до 10 января книга с подарками.
+export const PROMO = [
+  { until: '2026-12-31', text: '2 месяца Fundan + книга, 2000 сом' },
+  { until: '2027-01-10', text: 'книга 1900 сом + подарки (месяц Fundan, подбор 5 возможностей, вебинар)' },
+];
+export const promoNow = (day: string) => PROMO.filter((x) => day <= x.until);
+// Какой доступ к Fundan положен купившему: набор дает 2 месяца, книга дает 1 месяц в подарок.
+export const giftPlan = (c: { offer: string }) => (c.offer === 'fundan' ? '2m_book' : 'month');
+
+// Последний наш ответ и реакция клиента по истории (события по возрастанию номера).
+export function replyInfo(c: { status: string; paid_at: string; codes_n?: number }, evs: { who: string; text: string; at: string }[]) {
+  let lastOut = -1;
+  evs.forEach((e, i) => { if (e.who === 'out') lastOut = i; });
+  const ddmm = (at: string) => `${at.slice(8, 10)}.${at.slice(5, 7)}`;
+  const outAt = lastOut >= 0 ? `${ddmm(evs[lastOut].at)} ${evs[lastOut].at.slice(11, 16)}` : '';
+  let reaction = '';
+  if (PAID.includes(c.status)) reaction = `оплатил${c.paid_at ? ` ${ddmm(c.paid_at + ' ')}` : ''}${c.codes_n ? ', код Fundan выдан' : ', код Fundan не выдан'}`;
+  else if (lastOut >= 0) {
+    const reply = evs.slice(lastOut + 1).filter((e) => e.who === 'in').pop();
+    reaction = reply ? `ответил: «${reply.text.slice(0, 80)}»` : 'пока молчит';
+  }
+  return { outAt, reaction };
+}
