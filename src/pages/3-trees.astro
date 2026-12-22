@@ -100,6 +100,45 @@ const ld = {
   }
 </style>
 
+<style is:inline>
+  :root { --bg: #05100D; --bg-card: #0E211C; --ink: #EDF7F1; --ink-muted: #93B3A6; --accent: #3BE3A5; --accent-light: #7CF0C4; --border: rgba(148,220,190,.16); color-scheme: dark; }
+  body { background: #05100D; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(60rem 40rem at 85% -10%, rgba(233,196,106,.17), transparent 60%), radial-gradient(50rem 40rem at -10% 25%, rgba(59,227,165,.16), transparent 60%),
+      linear-gradient(rgba(148,220,190,.055) 1px, transparent 1px) 0 0 / 44px 44px, linear-gradient(90deg, rgba(148,220,190,.055) 1px, transparent 1px) 0 0 / 44px 44px, #05100D; }
+  .site-nav { background: rgba(5,16,13,.78) !important; }
+  .nav-burger, .lang-link { background: rgba(255,255,255,.05) !important; }
+  .site-footer-wrap { background: transparent !important; }
+  .t3.t3 { padding-left: 1rem; padding-right: 1rem; }
+  .t3.t3 h1 { letter-spacing: -.035em; }
+  .t3.t3 h1 em { background: linear-gradient(100deg, #FFF3CE, #E9C46A 35%, #3BE3A5 75%, #FFF3CE); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 9s linear infinite; }
+  @keyframes sheen { to { background-position: -250% 0; } }
+  .t3.t3 h2 em { color: #E9C46A; }
+  .t3.t3 .t3-tag { display: inline-block; padding: .35rem .85rem; border: 1px solid rgba(233,196,106,.35); border-radius: 99px; color: #FFE7A8; background: rgba(233,196,106,.08); }
+  .t3.t3 .t3-fig { border: 1px solid transparent; border-radius: 24px; overflow: hidden; background: linear-gradient(#0B1B16, #0B1B16) padding-box, linear-gradient(150deg, #FFE7A8, rgba(233,196,106,.1) 45%, #3BE3A5) border-box; box-shadow: 0 30px 70px -30px rgba(233,196,106,.45); }
+  .t3.t3 .t3-fig a { background: #fff; }
+  .t3.t3 .t3-tree, .t3.t3 .t3-cmp div, .t3.t3 .t3-cta { border-radius: 22px; border: 1px solid var(--border); background: linear-gradient(160deg, rgba(255,255,255,.065), rgba(255,255,255,.018)); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 50px -34px rgba(0,0,0,.9); }
+  .t3.t3 .t3-tree { transition: transform .25s, border-color .25s; }
+  .t3.t3 .t3-tree:hover { transform: translateY(-3px); border-color: rgba(233,196,106,.45); }
+  .t3.t3 .t3-n { background: linear-gradient(160deg, #FFF3CE, #E9C46A 55%, #B7862A); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 3rem; }
+  .t3.t3 .t3-q li::before { background: #E9C46A; box-shadow: 0 0 8px rgba(233,196,106,.9); }
+  .t3.t3 .t3-cmp .strong { border-color: rgba(233,196,106,.5); background: linear-gradient(160deg, rgba(233,196,106,.14), rgba(59,227,165,.05)); }
+  .t3.t3 .t3-cmp .strong span { color: #FFE7A8; }
+  .t3.t3 .t3-steps li::before { border-color: rgba(233,196,106,.55); color: #FFE7A8; background: rgba(233,196,106,.08); }
+  .t3.t3 .t3-btn { border-radius: 99px; font-weight: 700; border: 1px solid rgba(233,196,106,.4); color: #FFE7A8; background: rgba(233,196,106,.06); transition: transform .18s, box-shadow .18s; }
+  .t3.t3 .t3-btn:hover { transform: translateY(-2px); }
+  .t3.t3 .t3-btn.main { border: 0; color: #15120A; background: linear-gradient(135deg, #FFF0C4, #E9C46A 50%, #C4932F); box-shadow: 0 12px 28px -10px rgba(233,196,106,.75); }
+  @media (prefers-reduced-motion: reduce) { .t3.t3 h1 em { animation: none; } }
+  @media print {
+    :root { --bg: #fff; --bg-card: #fff; --ink: #111; --ink-muted: #444; --accent: #14603C; --border: #ccc; color-scheme: light; }
+    body, body::before { background: #fff !important; }
+    .site-nav, .site-footer-wrap { display: none !important; }
+    .t3.t3 h1 em, .t3.t3 .t3-n { color: #14603C; background: none; }
+    .t3.t3 h2 em { color: #14603C; }
+    .t3.t3 .t3-tree, .t3.t3 .t3-cmp div, .t3.t3 .t3-cta { background: #fff; box-shadow: none; }
+  }
+</style>
+
 <article class="t3">
   <span class="t3-tag">Методология · памятка участника тренинга</span>
   <h1>«3 Дерева»®: от идеи к проекту, <em>который поддерживают</em></h1>
