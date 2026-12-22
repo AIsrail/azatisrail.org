@@ -11,7 +11,7 @@ const phone = waNumber(c.phone);
   </div>
   <p class="muted"><b>{SOURCES[c.source]}</b> · {OFFERS[c.offer]}{compact ? '' : ` · ${CHANNELS[c.channel]}`}{c.next_date ? ` · напомнить ${c.next_date.split('-').reverse().join('.')}` : ''}</p>
   {needsBook(c) && (
-    <p class="muted">Книга: {c.book_sent ? <b>отправлена{c.book_sent_at ? ` ${ruDate(c.book_sent_at)}` : ''}</b> : <b class="warn">не отправлена</b>}{c.address ? <> · Адрес: {c.address}</> : <> · <b class="warn">адрес не указан</b></>}</p>
+    <p class="muted">Книга: {c.book_sent ? <b>отправлена{c.book_sent_at ? ` ${ruDate(c.book_sent_at)}` : ''}{c.track ? `, ${c.track}` : ''}</b> : <b class="warn">не отправлена</b>}{c.address ? <> · Адрес: {c.address}</> : <> · <b class="warn">адрес не указан</b></>}</p>
   )}
   {!needsBook(c) && !compact && c.address && <p class="muted">Адрес: {c.address}</p>}
   {!compact && c.note && <p class="note">{c.note}</p>}

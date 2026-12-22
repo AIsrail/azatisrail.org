@@ -1,0 +1,18 @@
+---
+// Блок «Готовые ответы» в карточке клиента. Без скриптов: ссылка открывает WhatsApp с текстом.
+import { templates } from '../lib/templates';
+import { waNumber } from '../lib/crm';
+const { c } = Astro.props;
+const phone = waNumber(c.phone);
+---
+<section class="box">
+  <h2>Готовые ответы</h2>
+  {!phone && <p class="muted">Без телефона WhatsApp не откроется, текст можно скопировать.</p>}
+  {templates(c).map((t) => (
+    <details>
+      <summary>{t.title}</summary>
+      <textarea readonly rows="4">{t.text}</textarea>
+      {phone && <p class="row"><a class="send" href={`https://wa.me/${phone}?text=${encodeURIComponent(t.text)}`} target="_blank" rel="noopener noreferrer">Открыть в WhatsApp с этим текстом</a></p>}
+    </details>
+  ))}
+</section>

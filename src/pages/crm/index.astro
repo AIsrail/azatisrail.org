@@ -2,6 +2,7 @@
 import { STATUSES, OFFERS, PRICES, PAID, needsBook, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 import CrmCard from '../../components/CrmCard.astro';
 import CrmCodes from '../../components/CrmCodes.astro';
+import CrmTemplates from '../../components/CrmTemplates.astro';
 import { PLANS, refFor, issueCode } from '../../lib/fundan';
 export const prerender = false;
 
@@ -60,8 +61,8 @@ if (Astro.request.method === 'POST') {
       const sum = get('amount', 9).replace(/\D/g, '');
       const amount = sum ? Number(sum) : null;
       if (before && before.status !== values[4]) await addEvent(id, 'note', `Этап: ${STATUSES[values[4]]}`);
-      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, book_sent=?, book_sent_at=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, bookSent, bookDate, id).run();
-      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount, book_sent, book_sent_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount, bookSent, bookDate).run();
+      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, book_sent=?, book_sent_at=?, track=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), id).run();
+      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount, book_sent, book_sent_at, track) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200)).run();
       return Astro.redirect(id ? `/crm?id=${id}&saved=1` : '/crm?saved=1', 303);
     }
   } else if (authed && action === 'next') {
@@ -186,7 +187,7 @@ const monthPaid = picked.filter((c) => PAID.includes(c.status) && c.paid_at.star
 const undated = picked.filter((c) => PAID.includes(c.status) && !c.paid_at);
 const owing = picked.filter((c) => c.status === 'wait');
 const total = (list: any[]) => list.reduce((sum, c) => sum + amountOf(c), 0).toLocaleString('ru-RU');
-const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '' };
+const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '', track: '' };
 ---
 <!DOCTYPE html>
 <html lang="ru">
@@ -283,6 +284,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
         })}
       </nav>}
       {edit && <CrmCard c={edit} back={back} />}
+      {edit && <CrmTemplates c={edit} />}
       {edit && PAID.includes(edit.status) && <CrmCodes c={edit} codes={codes} currentRef={refFor(edit)} />}
 
       {edit && (
@@ -328,6 +330,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <label>Книга отправлена<select name="book_sent"><option value="no" selected={!form.book_sent}>Нет</option><option value="yes" selected={Boolean(form.book_sent)}>Да</option></select></label>
             <label>Дата отправки книги<input type="date" name="book_sent_at" value={form.book_sent_at} /></label>
           </div>
+          <label style="margin-top:10px">Как отправили: перевозчик, номер отправления<input name="track" value={form.track} /></label>
           <label style="margin-top:10px">Адрес доставки<input name="address" value={form.address} /></label>
           <label style="margin-top:10px">Заметка<textarea name="note">{form.note}</textarea></label>
           <div class="row"><button>Сохранить</button>{edit && <a href="/crm">Закрыть</a>}</div>
