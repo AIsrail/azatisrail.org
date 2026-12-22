@@ -143,6 +143,29 @@ import Base from '../../layouts/Base.astro';
     .tz-crown, .dry.tz-crown, .tz-trunk, .tz-roots, .tz-leaf, .tz-root, .tz-card { background: #fff !important; box-shadow: none !important; border: 1px solid #999 !important; color: #111; }
     .tz-limbs { height: 40px; }
   }
+  .tr-pick { display: flex !important; gap: .7rem; align-items: flex-start; padding: .7rem .8rem; border: 1px solid var(--border); border-radius: 14px; margin-bottom: .5rem !important; cursor: pointer; }
+  .tr .tr-pick { color: var(--ink); font-size: .93rem; }
+  .tr-pick input { width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: #E9C46A; flex: none; }
+  .tr-pick:has(input:checked) { border-color: rgba(233,196,106,.7); background: rgba(233,196,106,.1); }
+  .tr-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.2rem; }
+  .tr-chips button { font: inherit; font-size: .8rem; text-align: left; padding: .55rem .9rem; border-radius: 99px; border: 1px solid var(--border); background: transparent; color: var(--ink-muted); cursor: pointer; }
+  .tr-chips button[aria-current] { border-color: #E9C46A; color: #FFE7A8; background: rgba(233,196,106,.12); }
+  .tz-steps { display: grid; gap: 1.5rem; margin-top: .9rem; }
+  .tz-step { position: relative; text-align: left; border-radius: 18px; padding: .75rem; background: rgba(0,0,0,.34); border: 1px solid rgba(233,196,106,.28); overflow-wrap: anywhere; }
+  .tz-step + .tz-step::before { content: '↑'; position: absolute; top: -1.45rem; left: 50%; translate: -50% 0; color: #E9C46A; font-weight: 800; }
+  .tz-step textarea { margin-bottom: .6rem !important; }
+  .tz-step ul { margin: .35rem 0 0 1.1rem; font-size: .88rem; }
+  .tz-step summary { cursor: pointer; font-size: .8rem; color: var(--ink-muted); margin-bottom: .4rem; }
+  .tz-step-n { display: flex; justify-content: space-between; align-items: center; margin-bottom: .4rem; font-weight: 700; color: #FFE7A8; }
+  .tz-step-n .tr-del { height: 2rem; width: 2rem; }
+  .tr label:has(+ textarea) { overflow-wrap: anywhere; }
+  .tz-now textarea { border-color: #E9C46A !important; box-shadow: 0 0 0 3px rgba(233,196,106,.2); }
+  .tz-now label { color: #FFE7A8 !important; }
+  .tz-trunk.active::after { animation: none; box-shadow: 0 0 20px rgba(233,196,106,.45); }
+  @media print {
+    .tz-step { background: #fff !important; border: 1px solid #999 !important; color: #111; break-inside: avoid; }
+    .tz-step-n { color: #111; }
+  }
 </style>
 
 <div class="tr">
@@ -194,24 +217,42 @@ import Base from '../../layouts/Base.astro';
   var app = document.getElementById('app');
   var tabs = document.getElementById('tabs');
   var STEPS = ['1. Проблема', '2. Цели', '3. Действия', '4. Мои деревья'];
-  var step = 0;
-  var MIN = 2, MAX = 5;
-  var msg = '';
+  var step = 0, cur = 0, msg = '';
+  var MIN = 2, MAX = 5, MAXPICK = 4, MAXSTEPS = 10;
+  // Порядок из руководства: шаги 9–13 дерева действий
+  var COLS = [
+    { k: 'what', t: 'Шаг', hint: 'Что сделать' },
+    { k: 'ind', t: 'Индикатор', hint: 'Сколько и чего: 50 чел, 5 дней' },
+    { k: 'cost', t: 'Расходы', hint: 'Сумма, например 150$' },
+    { k: 'risk', t: 'Риск', hint: 'Что пойдёт не по плану и как предупредить' },
+    { k: 'sus', t: 'Устойчивость', hint: 'Как шаг поможет проекту после финансирования' },
+  ];
+  var PHASES = ['Шаг 9: действия, снизу вверх', 'Шаг 10: индикаторы', 'Шаг 11: расходы', 'Шаг 12: риски', 'Шаг 13: устойчивость'];
 
-  function newAct() { return { what: '', who: '', res: '' }; }
-  function newCause() { return { c: '', goal: '', ind: '', acts: [newAct()] }; }
+  function newAct() { return { what: '', ind: '', cost: '', risk: '', sus: '', when: '', who: '' }; }
+  function newCause() { return { c: '', goal: '', pick: false, phase: 1, acts: [newAct()] }; }
   function blank() { return { problem: '', main: '', effects: ['', ''], results: ['', ''], causes: [newCause(), newCause()], open: 1, gopen: 1 }; }
-
+  function normalize(d) {
+    while (d.causes.length < MIN) d.causes.push(newCause());
+    if (!d.results) d.results = [];
+    // напротив каждой причины своё последствие и свой результат
+    while (d.effects.length < d.causes.length) d.effects.push('');
+    while (d.results.length < d.causes.length) d.results.push('');
+    d.effects.length = d.results.length = d.causes.length;
+    d.causes.forEach(function (c) {
+      c.phase = c.phase || 1; c.pick = !!c.pick;
+      c.acts = (c.acts && c.acts.length ? c.acts : [newAct()]).map(function (a) {
+        var b = newAct(); for (var k in a) b[k] = a[k]; return b;
+      });
+    });
+    d.open = d.open || 1; d.gopen = d.gopen || 1;
+    return d;
+  }
   var data = blank();
   try {
     var saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && saved.causes && saved.effects) data = saved;
+    if (saved && saved.causes && saved.effects) data = normalize(saved);
   } catch (e) {}
-  while (data.causes.length < MIN) data.causes.push(newCause());
-  while (data.effects.length < MIN) data.effects.push('');
-  if (!data.results) data.results = [];
-  while (data.results.length < data.effects.length) data.results.push('');
-  data.open = data.open || 1; data.gopen = data.gopen || 1;
   var storageOk = true;
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -229,9 +270,9 @@ import Base from '../../layouts/Base.astro';
     return n;
   }
   var uid = 0;
-  function area(label, obj, key, hint) {
+  function area(label, obj, key, hint, rows) {
     var id = 'f' + (++uid);
-    var t = el('textarea', { id: id, rows: '2', placeholder: hint || '' });
+    var t = el('textarea', { id: id, rows: rows || '2', placeholder: hint || '' });
     t.value = obj[key] || '';
     t.addEventListener('input', function () { obj[key] = t.value; save(); meter(); });
     var box = el('div', {});
@@ -255,8 +296,17 @@ import Base from '../../layouts/Base.astro';
     if (note) c.appendChild(el('p', { class: 'tr-muted', text: note }));
     return c;
   }
-  function filledCauses() { return data.causes.filter(function (c) { return c.c.trim() || c.goal.trim(); }); }
-  function filled(a) { return a.what.trim(); }
+  function has(v) { return !!String(v || '').trim(); }
+  function count(list) { return list.filter(has).length; }
+  function causeTexts() { return data.causes.map(function (c) { return c.c; }); }
+  function picked() { return data.causes.map(function (c, i) { return i; }).filter(function (i) { return data.causes[i].pick; }); }
+  function sum(acts) {
+    return acts.reduce(function (s, a) {
+      var m = String(a.cost).replace(/[\s\u00a0]/g, '').match(/\d+(?:[.,]\d+)?/);
+      return s + (m ? parseFloat(m[0].replace(',', '.')) : 0);
+    }, 0);
+  }
+  function money(n) { return n.toLocaleString('ru-RU'); }
 
   var NS = 'http://www.w3.org/2000/svg';
   function svg(cls, box, shapes) {
@@ -330,6 +380,7 @@ import Base from '../../layouts/Base.astro';
     c.appendChild(ol);
     return c;
   }
+  function focusActive() { var a = app.querySelector('.tz.active'); if (a) a.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   // открытие частей дерева по очереди: 1 ствол, 2 корни, 3 ветви
   function stateOf(key, n) { return data[key] < n ? 'closed' : data[key] === n ? 'active' : 'open'; }
   function nextBtn(key, n, text, ok, warn) {
@@ -337,34 +388,39 @@ import Base from '../../layouts/Base.astro';
     return el('div', {},
       el('div', { class: 'tz-ctl' }, el('button', { type: 'button', class: 'tr-btn main', text: text, onclick: function () {
         if (!ok()) { msg = warn; render(); return; }
-        msg = ''; data[key] = n + 1; save(); render();
-        var a = app.querySelector('.tz.active'); if (a) a.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        msg = ''; data[key] = n + 1; save(); render(); focusActive();
       } })),
       msg ? el('p', { class: 'tz-msg', role: 'alert', text: msg }) : null);
   }
-  function count(list) { return list.filter(function (s) { return s.trim(); }).length; }
-  function causeTexts() { return data.causes.map(function (c) { return c.c; }); }
 
-  // чего не хватает, чтобы перейти дальше с дерева 1 или 2
+  // чего не хватает, чтобы перейти дальше (кнопка в ветвях)
   function missing() {
-    var key = step === 0 ? 'open' : 'gopen', m = [];
+    var m = [];
     if (step === 0) {
-      if (!data.problem.trim()) m.push('проблему в стволе');
-      if (count(causeTexts()) < MIN) m.push('2 причины в корнях');
-      if (count(data.effects) < MIN) m.push('2 последствия в ветвях');
+      if (!has(data.problem)) m.push('проблему в стволе');
+      if (!data.causes.every(function (c) { return has(c.c); })) m.push('причины в корнях');
+      if (!data.effects.every(has)) m.push('последствие напротив каждой причины');
+      if (!m.length && data.open < 3) m.push('нажмите кнопку под жёлтой рамкой');
+    } else if (step === 1) {
+      if (!has(data.main)) m.push('основную цель в стволе');
+      if (!data.causes.every(function (c) { return has(c.goal); })) m.push('задачи в корнях');
+      if (!data.results.every(has)) m.push('результаты в ветвях');
+      if (!m.length && data.gopen < 3) m.push('нажмите кнопку под жёлтой рамкой');
     } else {
-      if (!data.main.trim()) m.push('главную цель в стволе');
-      if (!data.causes.every(function (c) { return !c.c.trim() || c.goal.trim(); })) m.push('цели в корнях');
-      if (count(data.results) < MIN) m.push('2 результата в ветвях');
+      var i = picked()[cur];
+      if (i === undefined) return ['выберите задачи'];
+      var c = data.causes[i];
+      COLS.forEach(function (col) { if (!c.acts.every(function (a) { return has(a[col.k]); })) m.push(col.t.toLowerCase() + ' у каждого шага'); });
+      if (picked().length < MIN) m.push('выберите не меньше 2 задач');
+      if (!m.length && c.phase < COLS.length) m.push('нажмите кнопку под жёлтой рамкой');
     }
-    if (!m.length && data[key] < 3) m.push('открытые части: нажмите кнопку под жёлтой рамкой');
     return m;
   }
-  function doneBtn(text) {
+  function doneBtn(text, act) {
     var b = el('button', { type: 'button', id: 'done', class: 'tr-btn tz-done', text: text, onclick: function () {
       var m = missing();
-      if (m.length) { document.getElementById('need').textContent = 'Осталось заполнить: ' + m.join(', ') + '.'; return; }
-      data[step === 0 ? 'open' : 'gopen'] = 4; save(); coinRain(); go(step + 1);
+      if (m.length) { document.getElementById('need').textContent = 'Осталось: ' + m.join(', ') + '.'; return; }
+      coinRain(); act();
     } });
     return el('div', {}, el('div', { class: 'tz-ctl' }, b), el('p', { class: 'tz-msg', id: 'need', role: 'alert' }));
   }
@@ -379,150 +435,237 @@ import Base from '../../layouts/Base.astro';
 
   function stepProblem() {
     var how = howto([
-      'Ствол: запишите проблему одной фразой.',
-      'Корни: причины, почему это происходит. От 2 до 5.',
-      'Ветви: последствия, что будет, если проблему не решать. От 2 до 5.',
-      'Жёлтая рамка показывает, что заполнять сейчас. Следующая часть открывается кнопкой под ней.',
-      'Когда всё заполнено, в ветвях загорается кнопка «Дальше».',
+      'Ствол: одна ключевая проблема.',
+      'Корни: причины, от 2 до 5. Пишите простыми словами с «нет»: «нет знаний по бизнесу».',
+      'Ветви: напротив каждой причины своё последствие.',
+      'Жёлтая рамка показывает, что заполнять сейчас. Когда всё заполнено, в ветвях загорается «Дальше».',
     ]);
     var trunk = zone('trunk', stateOf('open', 1), 'Ствол: проблема', '', [
-      el('div', { class: 'tz-card' }, area('', data, 'problem', 'Кто страдает, где и от чего')),
-      nextBtn('open', 1, 'Открыть корни ↓', function () { return data.problem.trim(); }, 'Сначала запишите проблему в стволе.'),
+      el('div', { class: 'tz-card' }, area('', data, 'problem', 'Например: безработная молодёжь в нашем селе')),
+      nextBtn('open', 1, 'Открыть корни ↓', function () { return has(data.problem); }, 'Сначала запишите проблему в стволе.'),
     ]);
-    var roots = data.causes.map(function (cause, i) {
-      var row = el('div', { class: 'tr-row' }, area('', cause, 'c', 'Причина ' + (i + 1)));
-      row.firstChild.style.flex = '1';
-      if (data.causes.length > MIN) row.appendChild(delBtn('Удалить причину вместе с её целью и действиями', cause.c || cause.goal, function () { data.causes.splice(i, 1); }));
-      return el('div', { class: 'tz-root' }, row);
-    });
     var rz = zone('roots', stateOf('open', 2), 'Корни: причины', data.open < 2 ? 'Откроются после ствола' : 'Спрашивайте «почему?». От 2 до 5 причин.', [
-      grid(roots),
-      data.causes.length < MAX ? el('div', { class: 'tz-ctl' }, addBtn('+ Причина', function () { data.causes.push(newCause()); })) : null,
+      grid(data.causes.map(function (cause, i) {
+        var row = el('div', { class: 'tr-row' }, area('Причина ' + (i + 1), cause, 'c', 'Нет …'));
+        row.firstChild.style.flex = '1';
+        if (data.causes.length > MIN) row.appendChild(delBtn('Удалить причину вместе с её последствием, задачей и шагами', has(cause.c) || has(cause.goal) || has(data.effects[i]), function () {
+          data.causes.splice(i, 1); data.effects.splice(i, 1); data.results.splice(i, 1);
+        }));
+        return el('div', { class: 'tz-root' }, row);
+      })),
+      data.causes.length < MAX ? el('div', { class: 'tz-ctl' }, addBtn('+ Причина', function () { data.causes.push(newCause()); data.effects.push(''); data.results.push(''); })) : null,
       nextBtn('open', 2, 'Открыть ветви ↑', function () { return count(causeTexts()) >= MIN; }, 'Запишите в корнях хотя бы 2 причины.'),
     ]);
-    var leavesIn = data.effects.map(function (v, i) {
-      var row = el('div', { class: 'tr-row' }, area('', data.effects, i, 'Последствие ' + (i + 1)));
-      row.firstChild.style.flex = '1';
-      if (data.effects.length > MIN) row.appendChild(delBtn('Удалить последствие', v, function () { data.effects.splice(i, 1); data.results.splice(i, 1); }));
-      return el('div', { class: 'tz-leaf' }, row);
-    });
-    var cz = zone('crown', stateOf('open', 3), 'Ветви: последствия', data.open < 3 ? 'Откроются после корней' : 'От 2 до 5 последствий.', [
-      grid(leavesIn),
-      data.effects.length < MAX ? el('div', { class: 'tz-ctl' }, addBtn('+ Последствие', function () { data.effects.push(''); data.results.push(''); })) : null,
+    var cz = zone('crown', stateOf('open', 3), 'Ветви: последствия', data.open < 3 ? 'Откроются после корней' : 'Напротив каждой причины своё последствие.', [
+      grid(data.causes.map(function (cause, i) {
+        return el('div', { class: 'tz-leaf' }, area('Из-за «' + (cause.c || 'причина ' + (i + 1)) + '»', data.effects, i, 'Что происходит'));
+      })),
     ]);
-    cz.querySelector('.tz-in').appendChild(doneBtn('Дальше: дерево целей →'));
+    cz.querySelector('.tz-in').appendChild(doneBtn('Дальше: дерево целей →', function () { data.open = 4; save(); go(1); }));
     return [how, tree(1, cz, trunk, rz)];
   }
 
   function stepGoals() {
     var how = howto([
-      'Переверните дерево проблем. Ствол: проблема становится главной целью.',
-      'Корни: каждая причина становится целью. Добавьте, как поймёте, что достигли.',
-      'Ветви: каждое последствие становится хорошим результатом.',
+      'Переведите дерево проблем из минуса в плюс: уберите «нет», негативные слова замените на позитивные.',
+      'Ствол: основная цель. Корни: задачи, по одной на каждую причину.',
+      'Ветви: результаты, по одному напротив каждой задачи.',
     ]);
-    var trunk = zone('trunk', stateOf('gopen', 1), 'Ствол: главная цель', '', [
-      data.problem.trim() ? el('p', { class: 'tz-note', style: 'color:#fff', text: 'Проблема: ' + data.problem }) : null,
-      el('div', { class: 'tz-card' }, area('', data, 'main', 'Каким станет положение, когда проблема решена')),
-      nextBtn('gopen', 1, 'Открыть корни ↓', function () { return data.main.trim(); }, 'Сначала запишите главную цель в стволе.'),
+    var trunk = zone('trunk', stateOf('gopen', 1), 'Ствол: основная цель', '', [
+      el('p', { class: 'tz-note', text: 'Проблема: ' + (data.problem || 'не заполнена') }),
+      el('div', { class: 'tz-card' }, area('', data, 'main', 'Проблема в позитиве')),
+      nextBtn('gopen', 1, 'Открыть корни ↓', function () { return has(data.main); }, 'Сначала запишите цель в стволе.'),
     ]);
-    var rz = zone('roots', stateOf('gopen', 2), 'Корни: цели', data.gopen < 2 ? 'Откроются после ствола' : '', [
+    var rz = zone('roots', stateOf('gopen', 2), 'Корни: задачи', data.gopen < 2 ? 'Откроются после ствола' : '', [
       grid(data.causes.map(function (cause, i) {
-        return el('div', { class: 'tz-root' },
-          area('Причина: ' + (cause.c || 'не заполнена'), cause, 'goal', 'Что изменится'),
-          el('div', { style: 'height:.5rem' }),
-          area('Как поймёте, что достигли', cause, 'ind', 'Сколько, чего и к какому сроку'));
+        return el('div', { class: 'tz-root' }, area('Из причины «' + (cause.c || i + 1) + '»', cause, 'goal', 'Причина в позитиве'));
       })),
-      nextBtn('gopen', 2, 'Открыть ветви ↑', function () { return data.causes.every(function (c) { return !c.c.trim() || c.goal.trim(); }); }, 'Для каждой причины запишите цель.'),
+      nextBtn('gopen', 2, 'Открыть ветви ↑', function () { return data.causes.every(function (c) { return has(c.goal); }); }, 'Для каждой причины запишите задачу.'),
     ]);
     var cz = zone('crown', stateOf('gopen', 3), 'Ветви: результаты', data.gopen < 3 ? 'Откроются после корней' : '', [
-      grid(data.effects.map(function (v, i) {
-        return el('div', { class: 'tz-leaf' }, area('Последствие: ' + (v || 'не заполнено'), data.results, i, 'Что станет лучше'));
+      grid(data.causes.map(function (cause, i) {
+        return el('div', { class: 'tz-leaf' }, area('Из последствия «' + (data.effects[i] || i + 1) + '»', data.results, i, 'Последствие в позитиве'));
       })),
     ]);
-    cz.querySelector('.tz-in').appendChild(doneBtn('Дальше: дерево действий →'));
+    cz.querySelector('.tz-in').appendChild(doneBtn('Дальше: деревья действий →', function () { data.gopen = 4; save(); go(2); }));
     return [how, tree(2, cz, trunk, rz)];
   }
 
-  function stepActions() {
-    var out = [card('Дерево действий', 'Что конкретно нужно сделать? Кто будет делать? Какие ресурсы потребуются?')];
+  function chooser() {
+    var c = card('Выберите задачи', 'От 2 до 4. Берите те, что вписываются в деньги донора, по силам вашей команде и партнёрам и принесут людям больше всего пользы. Для каждой задачи будет своё дерево действий.');
     data.causes.forEach(function (cause, i) {
-      var c = card('', '');
-      c.appendChild(el('h3', { text: 'Цель ' + (i + 1) + ': ' + (cause.goal || 'не заполнена, вернитесь на шаг 2') }));
-      cause.acts.forEach(function (a, j) {
-        var b = el('div', { class: j ? 'tr-act' : '' });
-        var row = el('div', { class: 'tr-row' }, area('Действие ' + (j + 1), a, 'what', 'Что сделать'));
-        row.firstChild.style.flex = '1';
-        if (cause.acts.length > 1) row.appendChild(delBtn('Удалить действие', a.what || a.who || a.res, function () { cause.acts.splice(j, 1); }));
-        b.appendChild(row);
-        b.appendChild(area('Кто делает', a, 'who', 'Человек или команда'));
-        b.appendChild(area('Какие ресурсы нужны', a, 'res', 'Деньги, оборудование, время'));
-        c.appendChild(b);
+      var box = el('input', { type: 'checkbox' });
+      box.checked = cause.pick;
+      box.addEventListener('change', function () {
+        if (box.checked && picked().length >= MAXPICK) { box.checked = false; return; }
+        cause.pick = box.checked; cur = 0; save(); render();
       });
-      if (cause.acts.length < MAX) c.appendChild(addBtn('+ Добавить действие', function () { cause.acts.push(newAct()); }));
-      out.push(c);
+      c.appendChild(el('label', { class: 'tr-pick' }, box, el('span', { text: cause.goal || 'Задача ' + (i + 1) + ': заполните на шаге 2' })));
     });
+    return c;
+  }
+
+  function stepActions() {
+    var how = howto([
+      'Корень: задача из дерева целей. Ветви: её результат.',
+      'В стволе расписывайте шаги снизу вверх, как будто лезете за яблоком.',
+      'Потом напротив каждого шага: индикатор, расходы, риск, устойчивость.',
+    ]);
+    var list = picked();
+    var out = [how, chooser()];
+    if (!list.length) return out;
+    if (cur >= list.length) cur = 0;
+    var chips = el('div', { class: 'tr-chips' });
+    list.forEach(function (i, n) {
+      var b = el('button', { type: 'button', text: 'Дерево ' + (n + 1) + ': ' + (data.causes[i].goal || 'задача ' + (i + 1)), onclick: function () { cur = n; msg = ''; render(); } });
+      if (n === cur) b.setAttribute('aria-current', 'true');
+      chips.appendChild(b);
+    });
+    out.push(chips);
+
+    var i = list[cur], c = data.causes[i];
+    var roots = zone('roots', 'open', 'Корень: задача (шаг 7)', '', [el('div', { class: 'tz-card', text: c.goal || 'Задача не заполнена, вернитесь на шаг 2' })]);
+    var cards = c.acts.map(function (a, j) {
+      var box = el('div', { class: 'tz-step' });
+      var head = el('div', { class: 'tz-step-n' }, el('span', { text: 'Шаг ' + (j + 1) }));
+      if (c.acts.length > 1) head.appendChild(delBtn('Удалить шаг', COLS.some(function (col) { return has(a[col.k]); }), function () { c.acts.splice(j, 1); }));
+      box.appendChild(head);
+      COLS.slice(0, c.phase).forEach(function (col, k) {
+        var f = area(k ? col.t : '', a, col.k, col.hint);
+        if (k === c.phase - 1) f.className = 'tz-now';
+        box.appendChild(f);
+      });
+      var more = el('details', {}, el('summary', { text: 'Сроки и ответственный' }), area('Сроки', a, 'when', 'Например: 1 месяц', '1'), area('Ответственный', a, 'who', 'Кто делает', '1'));
+      if (has(a.when) || has(a.who)) more.open = true;
+      box.appendChild(more);
+      return box;
+    });
+    var total = el('p', { class: 'tz-note', id: 'budget' });
+    var add = c.acts.length < MAXSTEPS ? el('div', { class: 'tz-ctl' }, addBtn('+ Следующий шаг', function () { c.acts.push(newAct()); })) : null;
+    var next = c.phase < COLS.length ? el('div', {},
+      el('div', { class: 'tz-ctl' }, el('button', { type: 'button', class: 'tr-btn main', text: 'Открыть: ' + PHASES[c.phase].split(': ')[1] + ' →', onclick: function () {
+        if (!c.acts.every(function (a) { return has(a[COLS[c.phase - 1].k]); })) { msg = 'Заполните «' + COLS[c.phase - 1].t + '» у каждого шага.'; render(); return; }
+        msg = ''; c.phase++; save(); render(); focusActive();
+      } })),
+      msg ? el('p', { class: 'tz-msg', role: 'alert', text: msg }) : null) : null;
+    // снизу вверх: первый шаг внизу ствола
+    var trunk = zone('trunk', c.phase < COLS.length ? 'active' : 'open', 'Ствол: ' + PHASES[c.phase - 1], '',
+      [next, add, el('div', { class: 'tz-steps' }, ...cards.reverse()), total]);
+    var crown = zone('crown', 'open', 'Ветви: результат (шаг 8)', '', [el('div', { class: 'tz-card', text: data.results[i] || 'Результат не заполнен, вернитесь на шаг 2' })]);
+    crown.querySelector('.tz-in').appendChild(cur < list.length - 1
+      ? doneBtn('Дальше: следующее дерево действий →', function () { cur++; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); })
+      : doneBtn('Дальше: мои деревья →', function () { go(3); }));
+    out.push(tree(3, crown, trunk, roots));
     return out;
   }
 
   function checks() {
     var w = [];
-    if (!data.problem.trim()) w.push('Не записана проблема.');
-    if (!data.main.trim()) w.push('Не записана главная цель.');
-    if (count(causeTexts()) < MIN) w.push('В корнях меньше 2 причин.');
-    if (count(data.effects) < MIN) w.push('В ветвях меньше 2 последствий.');
-    if (count(data.results) < MIN) w.push('В дереве целей меньше 2 результатов.');
+    if (!has(data.problem)) w.push('Не записана проблема.');
+    if (!has(data.main)) w.push('Не записана основная цель.');
     data.causes.forEach(function (c, i) {
       var n = i + 1;
-      if (!c.c.trim()) w.push('Причина ' + n + ' пустая.');
-      if (!c.goal.trim()) w.push('У причины ' + n + ' нет цели.');
-      else if (!c.ind.trim()) w.push('У цели ' + n + ' нет признака, по которому видно результат.');
-      var acts = c.acts.filter(filled);
-      if (!acts.length) w.push('У цели ' + n + ' нет ни одного действия.');
-      else if (acts.some(function (a) { return !a.who.trim() || !a.res.trim(); })) w.push('В действиях цели ' + n + ' не везде указано, кто делает и какие нужны ресурсы.');
+      if (!has(c.c)) w.push('Причина ' + n + ' пустая.');
+      if (!has(data.effects[i])) w.push('Напротив причины ' + n + ' нет последствия.');
+      if (!has(c.goal)) w.push('У причины ' + n + ' нет задачи.');
+      if (!has(data.results[i])) w.push('У задачи ' + n + ' нет результата.');
+    });
+    if (picked().length < MIN) w.push('Выберите не меньше 2 задач для деревьев действий.');
+    picked().forEach(function (i, n) {
+      COLS.forEach(function (col) {
+        if (!data.causes[i].acts.every(function (a) { return has(a[col.k]); })) w.push('Дерево действий ' + (n + 1) + ': не везде заполнено «' + col.t + '».');
+      });
     });
     return w;
   }
 
+  function progress() {
+    var n = data.causes.length, list = picked();
+    var p1 = [(has(data.problem) ? 1 : 0) + count(causeTexts()) + count(data.effects), 1 + 2 * n];
+    var p2 = [(has(data.main) ? 1 : 0) + count(data.causes.map(function (c) { return c.goal; })) + count(data.results), 1 + 2 * n];
+    var done = 0, all = 0;
+    list.forEach(function (i) {
+      data.causes[i].acts.forEach(function (a) { COLS.forEach(function (col) { all++; if (has(a[col.k])) done++; }); });
+    });
+    for (var k = list.length; k < MIN; k++) all += COLS.length;
+    var p3 = [done, all];
+    return [p1[0] / p1[1], p2[0] / p2[1], p3[0] / p3[1], (p1[0] + p2[0] + p3[0]) / (p1[1] + p2[1] + p3[1])];
+  }
+  function meter() {
+    var p = progress(), total = Math.round(p[3] * 100);
+    document.getElementById('pct').textContent = total + '%';
+    document.getElementById('bar').style.width = total + '%';
+    var y = [52, 52 - p[0] * 16, 52 - p[0] * 16 - p[1] * 16, 52 - p[0] * 16 - p[1] * 16 - p[2] * 16];
+    var line = 'M0 ' + y[0] + ' L30 ' + (y[0] - p[0] * 5) + ' L66 ' + y[1] + ' L100 ' + (y[1] + p[1] * 3) + ' L134 ' + y[2] + ' L166 ' + (y[2] + p[2] * 3) + ' L200 ' + y[3];
+    document.getElementById('line').setAttribute('d', line);
+    document.getElementById('area').setAttribute('d', line + ' L200 56 L0 56 Z');
+    var b = document.getElementById('budget');
+    if (b && step === 2) { var i = picked()[cur]; if (i !== undefined) b.textContent = 'Расходы по этой задаче: ' + money(sum(data.causes[i].acts)); }
+    refreshDone();
+  }
+  function coinRain() {
+    var r = el('div', { class: 'tr-rain', 'aria-hidden': 'true' });
+    for (var i = 0; i < 28; i++) r.appendChild(el('i', { style: 'left:' + (i * 37 % 100) + '%;animation-delay:' + (i % 9) * .11 + 's' }));
+    document.body.appendChild(r);
+    setTimeout(function () { r.remove(); }, 3400);
+  }
+
   function buildTrees() {
-    function full(list, cls, empty) {
-      var f = list.filter(function (s) { return s.trim(); });
-      return grid((f.length ? f : [empty || 'Пока пусто']).map(function (t) { return el('div', { class: cls, text: t }); }));
+    function full(list, cls) { return grid(list.map(function (t) { return el('div', { class: cls, text: has(t) ? t : 'Пока пусто' }); })); }
+    function one(kind, title, crownT, crown, trunkT, trunk, rootsT, roots) {
+      return el('div', { class: 'tr-tree' }, el('h2', { text: title }), tree(kind,
+        zone('crown', 'open', crownT, '', [crown]), zone('trunk', 'open', trunkT, '', [trunk]), zone('roots', 'open', rootsT, '', [roots])));
     }
-    function one(kind, title, crownT, crown, trunkT, trunkText, rootsT, roots) {
-      var t = tree(kind,
-        zone('crown', 'open', crownT, '', [crown]),
-        zone('trunk', 'open', trunkT, '', [el('div', { class: 'tz-card', text: trunkText })]),
-        zone('roots', 'open', rootsT, '', [roots]));
-      return el('div', { class: 'tr-tree' }, el('h2', { text: title }), t);
-    }
-    var goals = data.causes.filter(function (c) { return c.goal.trim(); }).map(function (c) { return c.goal + (c.ind.trim() ? '\nРезультат: ' + c.ind : ''); });
-    var acts = grid(filledCauses().map(function (c) {
-      var ul = el('ul', {});
-      c.acts.filter(filled).forEach(function (a) {
-        var extra = [a.who.trim() && 'кто: ' + a.who, a.res.trim() && 'ресурсы: ' + a.res].filter(Boolean).join('; ');
-        ul.appendChild(el('li', { text: a.what + (extra ? ' (' + extra + ')' : '') }));
-      });
-      return el('div', { class: 'tz-root' }, el('strong', { text: c.goal || c.c }), ul);
-    }));
-    return [
-      one(1, '1. Дерево проблем', 'Последствия', full(data.effects, 'tz-leaf'), 'Проблема', data.problem || 'Проблема не записана', 'Причины', full(causeTexts(), 'tz-root')),
-      one(2, '2. Дерево целей', 'Результаты', full(data.results, 'tz-leaf'), 'Главная цель', data.main || 'Главная цель не записана', 'Цели', full(goals, 'tz-root')),
-      one(3, '3. Дерево действий', 'Плоды: результаты', full(data.results, 'tz-leaf'), 'Главная цель', data.main || 'Главная цель не записана', 'Действия', acts),
+    function box(t) { return el('div', { class: 'tz-card', text: t }); }
+    var out = [
+      one(1, 'Дерево проблем', 'Последствия', full(data.effects, 'tz-leaf'), 'Проблема', box(data.problem || 'Не записана'), 'Причины', full(causeTexts(), 'tz-root')),
+      one(2, 'Дерево целей', 'Результаты', full(data.results, 'tz-leaf'), 'Основная цель', box(data.main || 'Не записана'), 'Задачи', full(data.causes.map(function (c) { return c.goal; }), 'tz-root')),
     ];
+    picked().forEach(function (i, n) {
+      var c = data.causes[i];
+      var steps = el('div', { class: 'tz-steps' }, ...c.acts.map(function (a, j) {
+        var d = el('div', { class: 'tz-step' }, el('strong', { text: (j + 1) + '. ' + (a.what || 'Шаг не записан') }));
+        var ul = el('ul', {});
+        COLS.slice(1).concat([{ k: 'when', t: 'Сроки' }, { k: 'who', t: 'Ответственный' }]).forEach(function (col) {
+          if (has(a[col.k])) ul.appendChild(el('li', { text: col.t + ': ' + a[col.k] }));
+        });
+        d.appendChild(ul);
+        return d;
+      }).reverse());
+      out.push(one(3, 'Дерево действий ' + (n + 1), 'Результат', box(data.results[i] || 'Не записан'),
+        'План: расходы ' + money(sum(c.acts)), steps, 'Задача', box(c.goal || 'Не записана')));
+    });
+    return out;
   }
 
   function fileHtml() {
-    var wrap = el('div', {}, el('h1', { text: 'Мой проект по методологии «3 Дерева»' }));
-    buildTrees().forEach(function (t) { wrap.appendChild(t); });
-    wrap.appendChild(el('p', { text: 'Методология «3 Дерева»®, Азат Исраилов, azatisrail.org/3-trees/' }));
-    wrap.querySelectorAll('svg, .tz-deco').forEach(function (n) { n.remove(); });
-    wrap.querySelectorAll('.tz-leaf, .tz-card').forEach(function (n) {
-      var p = el('p', { text: n.textContent });
-      if (n.className === 'tz-leaf') p.setAttribute('style', 'margin-left:24pt');
-      else p.setAttribute('style', 'font-weight:bold');
-      n.replaceWith(p);
+    var w = el('div', {});
+    function h(tag, t) { w.appendChild(el(tag, { text: t })); }
+    function table(rows) {
+      var t = el('table', {});
+      rows.forEach(function (r, i) {
+        var tr = el('tr', {});
+        r.forEach(function (v) { tr.appendChild(el(i ? 'td' : 'th', { text: v || '' })); });
+        t.appendChild(tr);
+      });
+      w.appendChild(t);
+    }
+    h('h1', 'Мой проект по методологии «3 Дерева»');
+    h('h2', 'Дерево проблем'); h('p', 'Проблема: ' + data.problem);
+    table([['Причина', 'Последствие']].concat(data.causes.map(function (c, i) { return [c.c, data.effects[i]]; })));
+    h('h2', 'Дерево целей'); h('p', 'Основная цель: ' + data.main);
+    table([['Задача', 'Результат']].concat(data.causes.map(function (c, i) { return [c.goal, data.results[i]]; })));
+    picked().forEach(function (i, n) {
+      var c = data.causes[i];
+      h('h2', 'Дерево действий ' + (n + 1));
+      h('p', 'Задача: ' + c.goal); h('p', 'Результат: ' + data.results[i]);
+      table([['№', 'Шаг', 'Индикатор', 'Расходы', 'Риски', 'Устойчивость', 'Сроки', 'Ответственный']].concat(c.acts.map(function (a, j) {
+        return [String(j + 1), a.what, a.ind, a.cost, a.risk, a.sus, a.when, a.who];
+      })));
+      h('p', 'Расходы по задаче: ' + money(sum(c.acts)));
     });
-    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>3 Дерева</title><style>body{font-family:Calibri,Arial,sans-serif}p,li{white-space:pre-wrap}</style></head><body>' + wrap.innerHTML + '</body></html>';
+    h('p', 'Методология «3 Дерева»®, Азат Исраилов, azatisrail.org/3-trees/');
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>3 Дерева</title><style>body{font-family:Calibri,Arial,sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4pt;vertical-align:top;white-space:pre-wrap}</style></head><body>' + w.innerHTML + '</body></html>';
   }
   function download() {
     var url = URL.createObjectURL(new Blob(['\ufeff', fileHtml()], { type: 'application/msword' }));
@@ -533,7 +676,6 @@ import Base from '../../layouts/Base.astro';
   }
 
   function stepResult() {
-    var out = [];
     var w = checks();
     var box = el('div', { class: 'tr-warn' });
     if (w.length) {
@@ -541,13 +683,13 @@ import Base from '../../layouts/Base.astro';
       var ul = el('ul', {});
       w.forEach(function (s) { ul.appendChild(el('li', { text: s })); });
       box.appendChild(ul);
-    } else box.appendChild(el('h3', { text: 'Все связи на месте: у каждой причины есть цель и действия.' }));
+    } else box.appendChild(el('h3', { text: 'Все связи на месте. Деревья готовы, переносите их в заявку.' }));
     var stats = el('div', { class: 'tr-stats' });
-    [[count(causeTexts()), 'причин'], [data.causes.filter(function (c) { return c.goal.trim(); }).length, 'целей'],
-     [data.causes.reduce(function (s, c) { return s + c.acts.filter(filled).length; }, 0), 'действий'], [Math.round(progress()[3] * 100) + '%', 'заполнено']]
+    var list = picked();
+    [[data.causes.length, 'причин'], [list.length, 'задачи в работе'],
+     [list.reduce(function (s, i) { return s + data.causes[i].acts.filter(function (a) { return has(a.what); }).length; }, 0), 'шагов'],
+     [money(list.reduce(function (s, i) { return s + sum(data.causes[i].acts); }, 0)), 'расходы всего']]
       .forEach(function (x) { stats.appendChild(el('div', {}, el('b', { text: String(x[0]) }), el('span', { text: x[1] }))); });
-    out.push(stats, box);
-    out = out.concat(buildTrees());
     var act = el('div', { class: 'tr-actions' },
       el('button', { type: 'button', class: 'tr-btn main', text: 'Скачать файл для Word', onclick: download }),
       el('button', { type: 'button', class: 'tr-btn', text: 'Печать или PDF', onclick: function () { track('3trees_print'); window.print(); } }),
@@ -555,53 +697,35 @@ import Base from '../../layouts/Base.astro';
         if (!confirm('Стереть все записи в тренажёре?')) return;
         data = blank(); save(); go(0);
       } }));
-    out.push(act);
-    return out;
+    return [stats, box].concat(buildTrees(), [act]);
   }
 
+  // пример из руководства: молодёжь села Ак-Жол
   function example() {
-    data = {
-      problem: 'Молодёжь нашего села не может найти работу',
-      main: 'Молодые люди села зарабатывают у себя дома',
-      effects: ['Молодёжь уезжает на заработки', 'Семьи живут на переводы'],
-      results: ['Молодёжь остаётся в селе', 'Семьи зарабатывают на месте'],
+    function s(what, ind, cost, risk, sus) { return { what: what, ind: ind, cost: cost, risk: risk, sus: sus }; }
+    data = normalize({
+      problem: 'Безработная молодёжь в с. Ак-Жол',
+      main: 'Молодёжь в с. Ак-Жол запускает бизнес',
+      effects: ['Не могут начать дело', 'Нет уверенности'],
+      results: ['Знают, как начать дело', 'Есть уверенность'],
       open: 4, gopen: 4,
       causes: [
-        { c: 'Нет востребованных навыков', goal: 'Молодые люди получают профессию', ind: '30 человек прошли обучение за 6 месяцев', acts: [{ what: 'Провести курсы швейного дела и ремонта техники', who: 'Молодёжный центр и два мастера', res: 'Помещение, швейные машины, оплата мастеров' }] },
-        { c: 'Мало рабочих мест', goal: 'В селе появляются рабочие места', ind: '10 новых мест за год', acts: [{ what: 'Открыть швейный цех', who: 'Инициативная группа', res: 'Грант на оборудование, аренда' }] },
+        { c: 'Нет знаний по бизнесу', goal: 'Тренинги по бизнесу', pick: true, phase: 5, acts: [
+          s('Составить список участников', '50 чел', '0$', 'Не все участники придут', 'Список пригодится для следующих наборов'),
+          s('Нанять тренеров', '2 чел', '150$', 'Тренер не придёт: заключить договор', 'Тренеры остаются партнёрами'),
+          s('Разработать программу', '5 модулей', '1500$', 'Задержка: назначить срок в договоре', 'Программа идёт на платные курсы'),
+          s('Провести тренинги', '5 дней', '750$', 'Не все участники придут: запасной список', 'Выпускники помогают новичкам'),
+          s('Дать сертификаты', '50 шт', '20$', 'Не успеть напечатать: заказать заранее', 'Сертификат повышает доверие к курсам')] },
+        { c: 'Нет поддержки', goal: 'Есть поддержка', pick: true, phase: 5, acts: [
+          s('Найти наставников из местных предпринимателей', '5 чел', '0$', 'Наставники заняты: взять запасных', 'Наставники работают и после проекта'),
+          s('Проводить встречи с участниками', '1 раз в неделю', '200$', 'Участники перестанут ходить: удобное время', 'Встречи становятся клубом')] },
       ],
-    };
-    save(); render();
-  }
-
-  function progress() {
-    var n = data.causes.length;
-    var parts = [
-      (data.problem.trim() ? 1 : 0) + Math.min(count(causeTexts()), MIN) + Math.min(count(data.effects), MIN), 1 + MIN * 2,
-      (data.main.trim() ? 1 : 0) + data.causes.filter(function (c) { return c.goal.trim(); }).length + Math.min(count(data.results), MIN), 1 + n + MIN,
-      data.causes.filter(function (c) { return c.acts.some(function (a) { return a.what.trim(); }); }).length, n,
-    ];
-    return [parts[0] / parts[1], parts[2] / parts[3], parts[4] / parts[5], (parts[0] + parts[2] + parts[4]) / (parts[1] + parts[3] + parts[5])];
-  }
-  function meter() {
-    var p = progress(), total = Math.round(p[3] * 100);
-    document.getElementById('pct').textContent = total + '%';
-    document.getElementById('bar').style.width = total + '%';
-    var y = [52, 52 - p[0] * 16, 52 - p[0] * 16 - p[1] * 16, 52 - p[0] * 16 - p[1] * 16 - p[2] * 16];
-    var line = 'M0 ' + y[0] + ' L30 ' + (y[0] - p[0] * 5) + ' L66 ' + y[1] + ' L100 ' + (y[1] + p[1] * 3) + ' L134 ' + y[2] + ' L166 ' + (y[2] + p[2] * 3) + ' L200 ' + y[3];
-    document.getElementById('line').setAttribute('d', line);
-    document.getElementById('area').setAttribute('d', line + ' L200 56 L0 56 Z');
-    refreshDone();
-  }
-  function coinRain() {
-    var r = el('div', { class: 'tr-rain', 'aria-hidden': 'true' });
-    for (var i = 0; i < 28; i++) r.appendChild(el('i', { style: 'left:' + (i * 37 % 100) + '%;animation-delay:' + (i % 9) * .11 + 's' }));
-    document.body.appendChild(r);
-    setTimeout(function () { r.remove(); }, 3400);
+    });
+    cur = 0; save(); render();
   }
 
   function track(name) { if (window.gtag) window.gtag('event', name); }
-  function go(n) { step = n; msg = ''; render(); track('3trees_step_' + (n + 1)); tabs.scrollIntoView({ block: 'start' }); }
+  function go(n) { step = n; msg = ''; cur = 0; render(); track('3trees_step_' + (n + 1)); tabs.scrollIntoView({ block: 'start' }); }
 
   function render() {
     tabs.textContent = '';
@@ -613,12 +737,9 @@ import Base from '../../layouts/Base.astro';
     app.textContent = '';
     if (!storageOk) app.appendChild(el('div', { class: 'tr-warn', text: 'Браузер не даёт сохранять записи. Не закрывайте страницу, пока не скачаете файл.' }));
     var isEmpty = JSON.stringify(data) === JSON.stringify(blank());
-    if (step === 0 && isEmpty) app.appendChild(el('div', { class: 'tr-actions' }, el('button', { type: 'button', class: 'tr-btn', text: 'Показать заполненный пример', onclick: example })));
+    if (step === 0 && isEmpty) app.appendChild(el('div', { class: 'tr-actions' }, el('button', { type: 'button', class: 'tr-btn', text: 'Показать пример из книги', onclick: example })));
     [stepProblem, stepGoals, stepActions, stepResult][step]().forEach(function (n) { app.appendChild(n); });
-    var nav = el('div', { class: 'tr-nav' });
-    nav.appendChild(step ? el('button', { type: 'button', class: 'tr-btn', text: '← Назад', onclick: function () { go(step - 1); } }) : el('span', {}));
-    if (step === 2) nav.appendChild(el('button', { type: 'button', class: 'tr-btn main', text: 'Дальше →', onclick: function () { go(step + 1); } }));
-    app.appendChild(nav);
+    if (step) app.appendChild(el('div', { class: 'tr-nav' }, el('button', { type: 'button', class: 'tr-btn', text: '← Назад', onclick: function () { go(step - 1); } })));
     meter();
   }
   render();
