@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+
+const WHATSAPP = 'https://wa.me/996559271827?text=' + encodeURIComponent('Здравствуйте! Я прошёл тренинг и хочу задать вопрос по методологии «3 Дерева».');
+
+const trees = [
+  {
+    n: 1,
+    name: 'Дерево проблем',
+    stage: 'Этап цикла: Проблема',
+    qs: ['Что происходит?', 'Почему это происходит?', 'Каковы причины?'],
+    out: 'Вы называете проблему точно, видите её причины и последствия и понимаете, для кого вы её решаете.',
+  },
+  {
+    n: 2,
+    name: 'Дерево целей',
+    stage: 'Этап цикла: Планирование',
+    qs: ['Какие изменения нужны?', 'Какой результат должен быть достигнут?'],
+    out: 'Каждая причина проблемы превращается в цель, задачу и измеримый ожидаемый результат.',
+  },
+  {
+    n: 3,
+    name: 'Дерево действий',
+    stage: 'Этапы цикла: Реализация и Завершение',
+    qs: ['Что конкретно нужно сделать?', 'Кто будет делать?', 'Какие ресурсы потребуются?'],
+    out: 'Из действий складываются план работ и бюджет, и каждая строка бюджета объясняется целью.',
+  },
+];
+
+const steps = [
+  'Возьмите чистый лист. Запишите проблему одной фразой, а под ней все причины, которые приходят в голову.',
+  'Переверните каждую причину в желаемое изменение. Так получатся цели. К каждой допишите, по какому признаку вы поймёте, что результат достигнут.',
+  'К каждой цели допишите действия: что сделать, кто делает, какие ресурсы нужны. Отсюда берутся план и бюджет.',
+  'Проверьте связь. От любого действия вы должны подняться по листу до проблемы. Действие, которое никуда не ведёт, убирайте или переформулируйте.',
+];
+
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: '«3 Дерева»®: методология разработки проектов',
+  author: { '@type': 'Person', name: 'Азат Исраилов', url: 'https://azatisrail.org/about/' },
+  inLanguage: 'ru',
+  image: 'https://azatisrail.org/book-photos/inside-3.webp',
+  mainEntityOfPage: 'https://azatisrail.org/3-dereva/',
+};
+---
+<Base
+  title="Методология «3 Дерева»: от идеи к проекту, который поддерживают"
+  description="Авторская методология Азата Исраилова: дерево проблем, дерево целей и дерево действий. Схема из книги, ключевые вопросы и упражнение для участников тренингов."
+  jsonLd={ld}
+>
+<style>
+  .t3 { max-width: 880px; margin: 0 auto; padding: 3.5rem 0 4rem; }
+  .t3-tag { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); display: block; margin-bottom: 1rem; }
+  .t3 h1 { font-family: var(--serif); font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; line-height: 1.1; margin-bottom: 1.25rem; }
+  .t3 h1 em, .t3 h2 em { font-style: italic; color: var(--accent); }
+  .t3-lead { font-size: 1.05rem; line-height: 1.8; color: var(--ink); max-width: 720px; }
+  .t3 h2 { font-family: var(--serif); font-size: clamp(1.4rem, 3.4vw, 1.9rem); font-weight: 500; line-height: 1.2; margin: 3.5rem 0 1.25rem; }
+  .t3 p { font-size: 0.97rem; line-height: 1.85; margin-bottom: 1.1rem; }
+  .t3-fig { margin: 2rem 0 0; border: 1px solid var(--border); background: #fff; }
+  .t3-fig a { display: block; }
+  .t3-fig img { display: block; width: 100%; height: auto; }
+  .t3-fig figcaption { padding: 0.85rem 1.1rem; font-size: 0.82rem; color: var(--ink-muted); border-top: 1px solid var(--border); line-height: 1.6; }
+  .t3-trees { display: grid; gap: 1.1rem; margin-top: 1.5rem; }
+  .t3-tree { display: grid; grid-template-columns: 3.2rem 1fr; gap: 1.1rem; border: 1px solid var(--border); background: var(--bg-card); padding: 1.4rem 1.5rem; }
+  .t3-n { font-family: var(--serif); font-size: 2.4rem; line-height: 1; color: var(--accent); }
+  .t3-tree h3 { font-family: var(--serif); font-size: 1.3rem; font-weight: 500; margin-bottom: 0.2rem; }
+  .t3-stage { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 0.9rem; display: block; }
+  .t3-q { list-style: none; padding: 0; margin: 0 0 0.9rem; }
+  .t3-q li { font-size: 0.97rem; line-height: 1.6; padding-left: 1rem; position: relative; }
+  .t3-q li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .t3-out { font-size: 0.9rem; line-height: 1.7; color: var(--ink-muted); margin: 0; }
+  .t3-out b { color: var(--ink); font-weight: 500; }
+  .t3-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-top: 1.25rem; }
+  .t3-cmp div { border: 1px solid var(--border); padding: 1.2rem 1.3rem; }
+  .t3-cmp .strong { background: var(--bg-card); border-color: var(--accent-light); }
+  .t3-cmp span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); display: block; margin-bottom: 0.5rem; }
+  .t3-cmp p { margin: 0; font-size: 0.95rem; line-height: 1.7; }
+  .t3-steps { counter-reset: s; list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: 0.9rem; }
+  .t3-steps li { counter-increment: s; position: relative; padding: 0.2rem 0 0.2rem 3rem; font-size: 0.97rem; line-height: 1.75; }
+  .t3-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font-family: var(--serif); font-size: 1.1rem; display: flex; align-items: center; justify-content: center; }
+  .t3-cta { margin-top: 3.5rem; padding: 1.8rem 1.6rem; border: 1px solid var(--border); background: var(--bg-card); }
+  .t3-cta h2 { margin-top: 0; }
+  .t3-btns { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }
+  .t3-btn { display: inline-block; padding: 0.8rem 1.5rem; font-size: 0.9rem; text-decoration: none; border: 1px solid var(--ink); color: var(--ink); transition: all 0.2s; }
+  .t3-btn.main { background: var(--ink); color: var(--bg, #fff); }
+  .t3-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .t3-btn.main:hover { background: var(--accent); color: #fff; }
+  .t3-note { font-size: 0.8rem; color: var(--ink-muted); margin-top: 1.5rem; line-height: 1.6; }
+  @media (max-width: 768px) {
+    .t3 { padding: 2rem 0 3rem; }
+    .t3-tree { grid-template-columns: 1fr; gap: 0.4rem; padding: 1.2rem; }
+    .t3-n { font-size: 2rem; }
+    .t3-cmp { grid-template-columns: 1fr; }
+    .t3-btn { width: 100%; text-align: center; }
+  }
+  @media print {
+    .t3-btns { display: none; }
+    .t3-tree, .t3-cmp div, .t3-fig { break-inside: avoid; }
+  }
+</style>
+
+<article class="t3">
+  <span class="t3-tag">Методология · памятка участника тренинга</span>
+  <h1>«3 Дерева»®: от идеи к проекту, <em>который поддерживают</em></h1>
+  <p class="t3-lead">Авторская методология Азата Исраилова. Она ведёт от размытой идеи к заявке, где проблема, цели и действия связаны между собой. На тренингах мы идём по ней шаг за шагом. Здесь собраны схема и главные вопросы, к которым удобно возвращаться после занятия.</p>
+
+  <figure class="t3-fig">
+    <a href="/book-photos/inside-3.webp" target="_blank" rel="noopener" aria-label="Открыть схему крупнее">
+      <img src="/book-photos/inside-3.webp" alt="Схема «3 Дерева» и проектный цикл: дерево проблем ведёт к этапу «Проблема», дерево целей к этапу «Планирование», дерево действий к этапам «Реализация» и «Завершение», в центре мониторинг и оценка" width="786" height="600" fetchpriority="high" />
+    </a>
+    <figcaption>Схема из книги «Как привлечь денежный грант», стр. 43. Деревья последовательно идут по проектному циклу и отвечают за его важные этапы. Нажмите на схему, чтобы открыть её крупнее.</figcaption>
+  </figure>
+
+  <h2>Как читать <em>схему</em></h2>
+  <p>Проект живёт по кругу: Проблема, Планирование, Реализация, Завершение. В центре стоит МиО, мониторинг и оценка. Он сопровождает проект с первого дня, поэтому его не оставляют на последнюю неделю.</p>
+  <p>Сами деревья нарисованы по росту. Первое голое: так выглядит проблема, жизни в ней пока нет. Второе в листве: цели показывают, каким станет положение дел. Третье с яблоками: плоды приносят действия.</p>
+
+  <h2>Три дерева и их <em>ключевые вопросы</em></h2>
+  <div class="t3-trees">
+    {trees.map((t) => (
+      <div class="t3-tree">
+        <div class="t3-n">{t.n}</div>
+        <div>
+          <h3>{t.name}</h3>
+          <span class="t3-stage">{t.stage}</span>
+          <ul class="t3-q">{t.qs.map((q) => <li>{q}</li>)}</ul>
+          <p class="t3-out"><b>Что получаете:</b> {t.out}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <h2>Зачем это <em>донору</em></h2>
+  <p>Донор читает заявку и ищет одно: связь между проблемой, действиями и результатом. Заявки чаще всего отклоняют по трём причинам. Нет логики: проблема, решение и бюджет живут отдельно. Нет данных: фактов и доказательств не хватает. Нет адекватности: цели, мероприятия и бюджет нереалистичны. Три дерева закрывают каждую из них.</p>
+  <div class="t3-cmp">
+    <div>
+      <span>Слабая заявка</span>
+      <p>«Купить оборудование для молодёжного центра». Анализа проблемы нет, связи с целями нет, бюджет нереалистичен.</p>
+    </div>
+    <div class="strong">
+      <span>После «3 Деревьев»</span>
+      <p>«Снизить безработицу среди молодёжи через обучение и создание рабочих мест». Проблема и причины названы, цели логичны, результат измерим, мероприятия и бюджет соразмерны.</p>
+    </div>
+  </div>
+
+  <h2>Попробуйте на <em>своём проекте</em></h2>
+  <p>Хватит одного листа и 20 минут.</p>
+  <ol class="t3-steps">
+    {steps.map((s) => <li>{s}</li>)}
+  </ol>
+
+  <div class="t3-cta">
+    <h2>Что <em>дальше</em></h2>
+    <p>Полный разбор методологии с примерами, шаблонами и готовыми промптами для ИИ собран в книге. Если нужна помощь с вашим проектом, напишите мне.</p>
+    <div class="t3-btns">
+      <a class="t3-btn main" href="/book/" data-track="3dereva_book">Книга «Как привлечь денежный грант»</a>
+      <a class="t3-btn" href="/trainings/" data-track="3dereva_trainings">Тренинги</a>
+      <a class="t3-btn" href={WHATSAPP} data-track="3dereva_whatsapp" target="_blank" rel="noopener">Написать в WhatsApp</a>
+    </div>
+    <p class="t3-note">Методология «3 Дерева»® защищена патентом Кыргызпатента № 4760. Автор: Азат Исраилов, консультант по фандрайзингу, Бишкек.</p>
+  </div>
+</article>
+</Base>
