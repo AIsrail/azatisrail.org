@@ -9,7 +9,7 @@ const title = c.name || c.phone || 'Без имени';
 const initial = (title.replace(/[^\p{L}]/gu, '')[0] ?? '☎').toUpperCase();
 const book = needsBook(c);
 ---
-<article class={`card st-${c.status}`}>
+<article class={`card st-${c.status}`} id={compact ? undefined : `c${c.id}`}>
   <div class="head">
     <span class="ava">{initial}</span>
     <div class="who">

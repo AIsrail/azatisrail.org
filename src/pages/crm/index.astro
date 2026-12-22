@@ -76,7 +76,8 @@ if (Astro.request.method === 'POST') {
       if (done.meta.changes) await addEvent(id, 'note', `Этап: ${STATUSES[to]}`);
     }
     const back = get('back');
-    return Astro.redirect(back.startsWith('?') ? `/crm${back}` : '/crm', 303);
+    // Возвращаем к той же плитке, чтобы страница не прыгала в начало.
+    return Astro.redirect((back.startsWith('?') ? `/crm${back}` : '/crm') + (back.includes('id=') ? '' : `#c${id}`), 303);
   } else if (authed && action === 'book') {
     const id = Number(get('id'));
     const sent = get('sent') === 'yes';
@@ -84,7 +85,8 @@ if (Astro.request.method === 'POST') {
       .bind(sent ? 1 : 0, sent ? 1 : 0, today(), sent ? 1 : 0, id, sent ? 1 : 0).run();
     if (res.meta.changes) await addEvent(id, 'note', sent ? 'Книга отправлена' : 'Отметка об отправке книги снята');
     const back = get('back');
-    return Astro.redirect(back.startsWith('?') ? `/crm${back}` : '/crm', 303);
+    // Возвращаем к той же плитке, чтобы страница не прыгала в начало.
+    return Astro.redirect((back.startsWith('?') ? `/crm${back}` : '/crm') + (back.includes('id=') ? '' : `#c${id}`), 303);
   } else if (authed && action === 'codesent') {
     const id = Number(get('id'));
     const codeId = Number(get('code_id'));
