@@ -1,0 +1,15 @@
+{
+  "name": "Тренажёр «3 Дерева»",
+  "short_name": "3 Дерева",
+  "id": "/3-trees/trainer/",
+  "start_url": "/3-trees/trainer/",
+  "scope": "/3-trees/",
+  "display": "standalone",
+  "lang": "ru",
+  "background_color": "#F7FBF4",
+  "theme_color": "#1A6A43",
+  "icons": [
+    { "src": "/3-trees/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/3-trees/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
