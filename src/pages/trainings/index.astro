@@ -89,6 +89,8 @@ const formatLabels: Record<string,string> = { online:'Онлайн', offline:'О
   .svc-card { border: 1px solid var(--border); padding: 1.5rem; background: var(--bg); min-width: 0; }
   .svc-card h3 { font-family: var(--serif); font-size: 1.25rem; font-weight: 500; margin-bottom: 0.6rem; }
   .svc-card p { line-height: 1.7; font-size: 0.95rem; }
+  .svc-price { font-weight: 600; color: var(--accent); margin-top: 0.8rem; }
+  .svc-pk { list-style: none; padding: 0; margin: 0.4rem 0 0; font-size: 0.95rem; line-height: 1.8; }
   .svc-note { font-size: 0.88rem; color: var(--ink-muted); line-height: 1.7; margin-top: 0.8rem; max-width: 760px; }
   .svc-h3 { font-family: var(--serif); font-size: 1.3rem; font-weight: 500; margin: 2.2rem 0 0.8rem; }
   .svc-list { padding-left: 1.2rem; max-width: 760px; line-height: 1.7; }
@@ -195,12 +197,14 @@ const formatLabels: Record<string,string> = { online:'Онлайн', offline:'О
       <div class="svc-card">
         <h3>2-дневный тренинг</h3>
         <p>Интерактивная программа с индивидуальной и групповой работой. Вы шаг за шагом проходите методологию разработки проектов и получаете раздаточный материал с графикой. После тренинга доделываете свой проект и в течение месяца получаете по нему консультацию.</p>
+        <p class="svc-price">100 долларов за участие одного человека</p>
         <p class="svc-note">Минимальная группа: 12 человек.</p>
       </div>
       <div class="svc-card">
         <h3>3-дневный тренинг с сопровождением</h3>
         <p>Три дня практики по разработке проектов, примеры реальных проектов, получивших финансирование, и пошаговое руководство простым языком. Дальше сопровождение проекта, начатого на тренинге, консультации по вашим проектам и помощь с редактированием готовой заявки.</p>
-        <p class="svc-note">Есть три пакета с разным объёмом сопровождения: Базовый, Стандарт и Премиум.</p>
+        <p class="svc-note">Есть три пакета с разным объёмом сопровождения:</p>
+        <ul class="svc-pk"><li><b>Базовый:</b> 150 долларов</li><li><b>Стандарт:</b> 250 долларов</li><li><b>Премиум:</b> 350 долларов</li></ul>
       </div>
     </div>
 
@@ -222,8 +226,8 @@ const formatLabels: Record<string,string> = { online:'Онлайн', offline:'О
     </div>
 
     <h3 class="svc-h3">Условия</h3>
-    <p class="svc-note">Стоимость зависит от формата, пакета и размера группы. Для бронирования места нужна предоплата от 50%, остаток вносится к началу или в первый день тренинга. Предоплату можно вернуть не позднее чем за 2 дня до начала. Корпоративные скидки и условия для участников из других стран обсуждаем отдельно.</p>
-    <p class="svc-cta"><a class="btn" href="https://wa.me/996559271827?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D1%83%D0%B7%D0%BD%D0%B0%D1%82%D1%8C%20%D0%BF%D1%80%D0%BE%20%D1%82%D1%80%D0%B5%D0%BD%D0%B8%D0%BD%D0%B3%D0%B8." target="_blank" rel="noopener">Написать в WhatsApp +996 559 27 18 27</a> <span class="svc-mail">или на почту <a href="mailto:prof4dev@gmail.com">prof4dev@gmail.com</a></span></p>
+    <p class="svc-note">Все цены обсуждаемы: они зависят от формата, пакета и размера группы, а для организаций я готов подобрать условия. Для бронирования места нужна предоплата от 50%, остаток вносится к началу или в первый день тренинга. Предоплату можно вернуть не позднее чем за 2 дня до начала. Корпоративные скидки и условия для участников из других стран обсуждаем отдельно.</p>
+    <p class="svc-cta"><a class="btn" href="https://wa.me/996559271827?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D1%83%D0%B7%D0%BD%D0%B0%D1%82%D1%8C%20%D0%BF%D1%80%D0%BE%20%D1%82%D1%80%D0%B5%D0%BD%D0%B8%D0%BD%D0%B3%D0%B8." target="_blank" rel="noopener">Написать в WhatsApp</a> <span class="svc-mail">или на почту <a href="mailto:prof4dev@gmail.com">prof4dev@gmail.com</a></span></p>
   </section>
 
   <div class="collab-cta">
