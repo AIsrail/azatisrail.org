@@ -78,7 +78,7 @@ const formatLabels: Record<string,string> = { online:'Онлайн', offline:'О
   .collab-cta .btn { background: var(--accent); border-color: var(--accent); color: var(--bg); flex-shrink: 0; }
   .collab-cta .btn:hover { background: var(--accent-light); border-color: var(--accent-light); }
   @media (max-width: 768px) { .collab-cta { flex-direction: column; align-items: flex-start; padding: 2rem; } }
-  @media(max-width:768px){ .cards-grid { grid-template-columns: 1fr; } .page-header-row { flex-direction: column; } .cmeta { grid-template-columns: 1fr; } }
+  @media(max-width:768px){ .cards-grid { grid-template-columns: minmax(0,1fr); } .card { min-width: 0; overflow-wrap: anywhere; } .page-header-row { flex-direction: column; } .cmeta { grid-template-columns: 1fr; } }
 </style>
 <div class="wrap">
   <div class="page-header">
