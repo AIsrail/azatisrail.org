@@ -123,6 +123,11 @@ import Base from '../../layouts/Base.astro';
   .tz.active::after { content: ''; position: absolute; inset: -5px; border: 2px solid var(--gold); border-radius: inherit; pointer-events: none; z-index: 2; animation: pulse 2s ease-in-out infinite; }
   @keyframes pulse { 0%, 100% { box-shadow: 0 0 14px rgba(233,196,106,.45), inset 0 0 14px rgba(233,196,106,.15); } 50% { box-shadow: 0 0 42px rgba(233,196,106,.85), inset 0 0 28px rgba(233,196,106,.3); } }
   .tz-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .9rem; }
+  .tz-done[aria-disabled="true"] { opacity: .45; border-style: dashed; cursor: default; }
+  .tz-done[aria-disabled="true"]:hover { transform: none; }
+  .tz-done.ready { font-size: 1.02rem; padding: 1rem 1.7rem; animation: ready 1.6s ease-in-out infinite; }
+  @keyframes ready { 0%, 100% { box-shadow: 0 0 14px rgba(233,196,106,.6); } 50% { box-shadow: 0 0 40px 6px rgba(233,196,106,.95); } }
+  .tz-msg:empty { display: none; }
   .tz-msg { text-align: center; color: #FFB4A0; font-size: .9rem; margin-top: .6rem; font-weight: 600; }
   .tr-rain { position: fixed; inset: 0; pointer-events: none; z-index: 200; overflow: hidden; }
   .tr-rain i { position: absolute; top: -40px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #FFF6D2, #F0CB6B 45%, #B7862A); box-shadow: 0 0 12px rgba(233,196,106,.8); animation: fall 2s cubic-bezier(.4,.1,.8,1) both; }
@@ -333,7 +338,6 @@ import Base from '../../layouts/Base.astro';
       el('div', { class: 'tz-ctl' }, el('button', { type: 'button', class: 'tr-btn main', text: text, onclick: function () {
         if (!ok()) { msg = warn; render(); return; }
         msg = ''; data[key] = n + 1; save(); render();
-        if (n === 3) coinRain();
         var a = app.querySelector('.tz.active'); if (a) a.scrollIntoView({ block: 'start', behavior: 'smooth' });
       } })),
       msg ? el('p', { class: 'tz-msg', role: 'alert', text: msg }) : null);
@@ -341,12 +345,45 @@ import Base from '../../layouts/Base.astro';
   function count(list) { return list.filter(function (s) { return s.trim(); }).length; }
   function causeTexts() { return data.causes.map(function (c) { return c.c; }); }
 
+  // чего не хватает, чтобы перейти дальше с дерева 1 или 2
+  function missing() {
+    var key = step === 0 ? 'open' : 'gopen', m = [];
+    if (step === 0) {
+      if (!data.problem.trim()) m.push('проблему в стволе');
+      if (count(causeTexts()) < MIN) m.push('2 причины в корнях');
+      if (count(data.effects) < MIN) m.push('2 последствия в ветвях');
+    } else {
+      if (!data.main.trim()) m.push('главную цель в стволе');
+      if (!data.causes.every(function (c) { return !c.c.trim() || c.goal.trim(); })) m.push('цели в корнях');
+      if (count(data.results) < MIN) m.push('2 результата в ветвях');
+    }
+    if (!m.length && data[key] < 3) m.push('открытые части: нажмите кнопку под жёлтой рамкой');
+    return m;
+  }
+  function doneBtn(text) {
+    var b = el('button', { type: 'button', id: 'done', class: 'tr-btn tz-done', text: text, onclick: function () {
+      var m = missing();
+      if (m.length) { document.getElementById('need').textContent = 'Осталось заполнить: ' + m.join(', ') + '.'; return; }
+      data[step === 0 ? 'open' : 'gopen'] = 4; save(); coinRain(); go(step + 1);
+    } });
+    return el('div', {}, el('div', { class: 'tz-ctl' }, b), el('p', { class: 'tz-msg', id: 'need', role: 'alert' }));
+  }
+  function refreshDone() {
+    var b = document.getElementById('done');
+    if (!b) return;
+    var ok = !missing().length;
+    b.classList.toggle('main', ok); b.classList.toggle('ready', ok);
+    b.setAttribute('aria-disabled', ok ? 'false' : 'true');
+    if (ok) document.getElementById('need').textContent = '';
+  }
+
   function stepProblem() {
     var how = howto([
       'Ствол: запишите проблему одной фразой.',
       'Корни: причины, почему это происходит. От 2 до 5.',
       'Ветви: последствия, что будет, если проблему не решать. От 2 до 5.',
       'Жёлтая рамка показывает, что заполнять сейчас. Следующая часть открывается кнопкой под ней.',
+      'Когда всё заполнено, в ветвях загорается кнопка «Дальше».',
     ]);
     var trunk = zone('trunk', stateOf('open', 1), 'Ствол: проблема', '', [
       el('div', { class: 'tz-card' }, area('', data, 'problem', 'Кто страдает, где и от чего')),
@@ -372,11 +409,9 @@ import Base from '../../layouts/Base.astro';
     var cz = zone('crown', stateOf('open', 3), 'Ветви: последствия', data.open < 3 ? 'Откроются после корней' : 'От 2 до 5 последствий.', [
       grid(leavesIn),
       data.effects.length < MAX ? el('div', { class: 'tz-ctl' }, addBtn('+ Последствие', function () { data.effects.push(''); data.results.push(''); })) : null,
-      nextBtn('open', 3, 'Дерево готово ✓', function () { return count(data.effects) >= MIN; }, 'Запишите в ветвях хотя бы 2 последствия.'),
     ]);
-    var out = [how, tree(1, cz, trunk, rz)];
-    if (data.open > 3) out.push(el('p', { class: 'tz-note', text: 'Дерево проблем построено. Нажмите «Дальше», чтобы перевернуть его в дерево целей.' }));
-    return out;
+    cz.querySelector('.tz-in').appendChild(doneBtn('Дальше: дерево целей →'));
+    return [how, tree(1, cz, trunk, rz)];
   }
 
   function stepGoals() {
@@ -403,8 +438,8 @@ import Base from '../../layouts/Base.astro';
       grid(data.effects.map(function (v, i) {
         return el('div', { class: 'tz-leaf' }, area('Последствие: ' + (v || 'не заполнено'), data.results, i, 'Что станет лучше'));
       })),
-      nextBtn('gopen', 3, 'Дерево готово ✓', function () { return count(data.results) >= MIN; }, 'Запишите хотя бы 2 результата.'),
     ]);
+    cz.querySelector('.tz-in').appendChild(doneBtn('Дальше: дерево действий →'));
     return [how, tree(2, cz, trunk, rz)];
   }
 
@@ -556,6 +591,7 @@ import Base from '../../layouts/Base.astro';
     var line = 'M0 ' + y[0] + ' L30 ' + (y[0] - p[0] * 5) + ' L66 ' + y[1] + ' L100 ' + (y[1] + p[1] * 3) + ' L134 ' + y[2] + ' L166 ' + (y[2] + p[2] * 3) + ' L200 ' + y[3];
     document.getElementById('line').setAttribute('d', line);
     document.getElementById('area').setAttribute('d', line + ' L200 56 L0 56 Z');
+    refreshDone();
   }
   function coinRain() {
     var r = el('div', { class: 'tr-rain', 'aria-hidden': 'true' });
@@ -581,7 +617,7 @@ import Base from '../../layouts/Base.astro';
     [stepProblem, stepGoals, stepActions, stepResult][step]().forEach(function (n) { app.appendChild(n); });
     var nav = el('div', { class: 'tr-nav' });
     nav.appendChild(step ? el('button', { type: 'button', class: 'tr-btn', text: '← Назад', onclick: function () { go(step - 1); } }) : el('span', {}));
-    if (step < 3) nav.appendChild(el('button', { type: 'button', class: 'tr-btn main', text: 'Дальше →', onclick: function () { go(step + 1); } }));
+    if (step === 2) nav.appendChild(el('button', { type: 'button', class: 'tr-btn main', text: 'Дальше →', onclick: function () { go(step + 1); } }));
     app.appendChild(nav);
     meter();
   }
