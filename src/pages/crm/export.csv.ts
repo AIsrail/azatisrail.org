@@ -12,8 +12,8 @@ export const GET: APIRoute = async ({ cookies, locals, redirect }) => {
     return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   };
   const lines = [
-    ['Имя', 'Телефон', 'Источник', 'Откуда пишет', 'Что хочет', 'Статус', 'Адрес', 'Заметка', 'Напомнить', 'Добавлен', 'Оплачено, сом', 'Дата оплаты'],
-    ...results.map((c: any) => [c.name, c.phone, SOURCES[c.source], CHANNELS[c.channel], OFFERS[c.offer], STATUSES[c.status], c.address, c.note, c.next_date, c.created_at, PAID.includes(c.status) ? amountOf(c) : '', c.paid_at]),
+    ['Имя', 'Телефон', 'Источник', 'Откуда пишет', 'Что хочет', 'Статус', 'Адрес', 'Заметка', 'Напомнить', 'Добавлен', 'Оплачено, сом', 'Дата оплаты', 'Книга отправлена', 'Дата отправки книги'],
+    ...results.map((c: any) => [c.name, c.phone, SOURCES[c.source], CHANNELS[c.channel], OFFERS[c.offer], STATUSES[c.status], c.address, c.note, c.next_date, c.created_at, PAID.includes(c.status) ? amountOf(c) : '', c.paid_at, c.book_sent ? 'да' : 'нет', c.book_sent_at]),
   ];
   return new Response('﻿' + lines.map((l) => l.map(cell).join(';')).join('\r\n'), {
     headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="clients.csv"' },

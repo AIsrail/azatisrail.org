@@ -1,5 +1,5 @@
 ---
-import { STATUSES, OFFERS, PRICES, PAID, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import { STATUSES, OFFERS, PRICES, PAID, needsBook, amountOf, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 import CrmCard from '../../components/CrmCard.astro';
 import CrmCodes from '../../components/CrmCodes.astro';
 import { PLANS, refFor, issueCode } from '../../lib/fundan';
@@ -55,11 +55,13 @@ if (Astro.request.method === 'POST') {
       const wasPaid = before ? PAID.includes(before.status) : false;
       // Дата оплаты ставится сама в момент оплаты; у старых записей без даты ее не выдумываем.
       const paidAt = isPaid ? get('paid_at', 10) || (wasPaid ? '' : today()) : '';
+      const bookSent = get('book_sent') === 'yes' ? 1 : 0;
+      const bookDate = bookSent ? get('book_sent_at', 10) || today() : '';
       const sum = get('amount', 9).replace(/\D/g, '');
       const amount = sum ? Number(sum) : null;
       if (before && before.status !== values[4]) await addEvent(id, 'note', `Этап: ${STATUSES[values[4]]}`);
-      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, id).run();
-      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount).run();
+      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, book_sent=?, book_sent_at=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, bookSent, bookDate, id).run();
+      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount, book_sent, book_sent_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount, bookSent, bookDate).run();
       return Astro.redirect(id ? `/crm?id=${id}&saved=1` : '/crm?saved=1', 303);
     }
   } else if (authed && action === 'next') {
@@ -72,6 +74,14 @@ if (Astro.request.method === 'POST') {
         .bind(to, PAID.includes(to) ? 1 : 0, PAID.includes(from) ? 1 : 0, today(), id, from).run();
       if (done.meta.changes) await addEvent(id, 'note', `Этап: ${STATUSES[to]}`);
     }
+    const back = get('back');
+    return Astro.redirect(back.startsWith('?') ? `/crm${back}` : '/crm', 303);
+  } else if (authed && action === 'book') {
+    const id = Number(get('id'));
+    const sent = get('sent') === 'yes';
+    const res = await db.prepare("UPDATE contacts SET book_sent=?, book_sent_at=CASE WHEN ? = 1 AND book_sent_at = '' THEN ? WHEN ? = 1 THEN book_sent_at ELSE '' END, updated_at=datetime('now') WHERE id=? AND book_sent<>?")
+      .bind(sent ? 1 : 0, sent ? 1 : 0, today(), sent ? 1 : 0, id, sent ? 1 : 0).run();
+    if (res.meta.changes) await addEvent(id, 'note', sent ? 'Книга отправлена' : 'Отметка об отправке книги снята');
     const back = get('back');
     return Astro.redirect(back.startsWith('?') ? `/crm${back}` : '/crm', 303);
   } else if (authed && action === 'event') {
@@ -158,7 +168,8 @@ const section = (title: string, test: (c: any) => boolean) => {
 const sections = [
   section('Пора напомнить', (c) => c.next_date && c.next_date <= today()),
   section('Новые, ответить', (c) => c.status === 'new'),
-  section('Оплатили, отдать книгу и доступ', (c) => c.status === 'paid'),
+  section('Оплатили, отправить книгу', (c) => needsBook(c) && !c.book_sent),
+  section('Оплатили, отдать доступ', (c) => c.status === 'paid'),
   section('Ждем оплату', (c) => c.status === 'wait'),
   section('Ответили, напоминание не назначено', (c) => c.status === 'replied' && !c.next_date),
 ].filter((x) => x.list.length);
@@ -175,7 +186,7 @@ const monthPaid = picked.filter((c) => PAID.includes(c.status) && c.paid_at.star
 const undated = picked.filter((c) => PAID.includes(c.status) && !c.paid_at);
 const owing = picked.filter((c) => c.status === 'wait');
 const total = (list: any[]) => list.reduce((sum, c) => sum + amountOf(c), 0).toLocaleString('ru-RU');
-const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null };
+const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '' };
 ---
 <!DOCTYPE html>
 <html lang="ru">
@@ -211,6 +222,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     .err { background: #FFF1D6; border-color: #FFB020; }
     .note { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; font-size: .92rem; }
     .check { width: auto; }
+    .warn { color: #B45309; }
     textarea[readonly] { font-size: .86rem; margin-top: 6px; }
     a.send { display: inline-block; background: #1A6A43; color: #fff; padding: 9px 16px; border-radius: 999px; font-weight: 600; text-decoration: none; }
     .month { font-size: 1.15rem; margin-bottom: 10px; } .month a { padding: 4px 12px; text-decoration: none; }
@@ -311,6 +323,10 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <label>Напомнить<input type="date" name="next_date" value={form.next_date} /></label>
             <label>Сумма, сом (пусто: обычная цена)<input name="amount" value={form.amount ?? ''} inputmode="numeric" /></label>
             <label>Дата оплаты<input type="date" name="paid_at" value={form.paid_at} /></label>
+          </div>
+          <div class="grid" style="margin-top:10px">
+            <label>Книга отправлена<select name="book_sent"><option value="no" selected={!form.book_sent}>Нет</option><option value="yes" selected={Boolean(form.book_sent)}>Да</option></select></label>
+            <label>Дата отправки книги<input type="date" name="book_sent_at" value={form.book_sent_at} /></label>
           </div>
           <label style="margin-top:10px">Адрес доставки<input name="address" value={form.address} /></label>
           <label style="margin-top:10px">Заметка<textarea name="note">{form.note}</textarea></label>

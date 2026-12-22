@@ -17,6 +17,9 @@ export const OFFERS: Record<string, string> = {
 };
 export const PRICES: Record<string, number> = { book: 1900, fundan: 2000, other: 0 };
 export const PAID = ['paid', 'done'];
+// Книгу отправляем тем, кто оплатил книгу или набор с книгой.
+export const needsBook = (c: { status: string; offer: string }) => PAID.includes(c.status) && c.offer !== 'other';
+export const ruDate = (d: string) => (d ? d.split('-').reverse().join('.') : '');
 // Своя сумма, если указана, иначе обычная цена предложения.
 export const amountOf = (c: { amount?: number | null; offer: string }) => c.amount ?? PRICES[c.offer] ?? 0;
 export const CHANNELS: Record<string, string> = {
