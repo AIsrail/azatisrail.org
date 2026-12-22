@@ -1,6 +1,6 @@
 ---
 // Карточка клиента в CRM. Без скриптов: кнопки это обычные формы.
-import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT, waNumber, needsBook, ruDate, replyInfo } from '../lib/crm';
+import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT, waNumber, needsBook, ruDate, replyInfo, giftPlan } from '../lib/crm';
 const { c, back, compact = false } = Astro.props;
 const phone = waNumber(c.phone);
 const info = c.reply ?? null;
@@ -41,6 +41,24 @@ const info = c.reply ?? null;
         <button class={`small ${(v === 'yes') === Boolean(c.book_sent) ? '' : 'plain'}`}>Книга отправлена: {v === 'yes' ? 'Да' : 'Нет'}</button>
       </form>
     ))}
+    {needsBook(c) && (
+      c.codes_n ? (
+        <>
+          <button class="small" disabled>Код выдан: Да</button>
+          <button class="small plain" disabled>Код выдан: Нет</button>
+        </>
+      ) : (
+        <>
+          <form method="post" action="/crm">
+            <input type="hidden" name="action" value="code" />
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="plan" value={giftPlan(c)} />
+            <button class="small plain">Код выдан: Да (выдать {c.offer === 'fundan' ? '2 мес' : '1 мес'})</button>
+          </form>
+          <button class="small" disabled>Код выдан: Нет</button>
+        </>
+      )
+    )}
     {phone && <a href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
     <a href={`/crm?id=${c.id}`}>Открыть</a>
   </div>
