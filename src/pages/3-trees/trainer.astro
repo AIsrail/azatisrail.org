@@ -47,10 +47,38 @@ import Base from '../../layouts/Base.astro';
   .tr-install summary { cursor: pointer; font-weight: 700; }
   .tr-install ol, .tr-install ul { margin: .5rem 0 1rem 1.2rem; font-size: .93rem; }
   .tr-install h3 { margin-top: 1rem; }
+  .tz-how { border-left: 4px solid var(--accent); }
+  .tz-how ol { margin: .3rem 0 0 1.2rem; font-size: .93rem; }
+  .tz-tree { margin-bottom: 1rem; padding: 0 5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tz { position: relative; scroll-margin-top: 84px; transition: opacity .3s, filter .3s; }
+  .tz-in { position: relative; z-index: 1; }
+  .tz h3 { text-align: center; margin: 0 0 .2rem; }
+  .tz-note { text-align: center; font-size: .85rem; color: var(--ink-muted); margin: 0 0 .7rem; }
+  .tz.closed { opacity: .35; filter: grayscale(1); }
+  .tz-crown { padding: 2.2rem 1.1rem 1.6rem; }
+  .tz-crown > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tz-crown.closed, .tz-roots.closed { min-height: 7rem; }
+  .tz-grid { display: grid; gap: .6rem; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .tz-grid { grid-template-columns: 1fr 1fr; } }
+  .tz-leaf, .tz-root { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: .6rem .7rem; font-size: .9rem; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .tz-leaf { border-radius: 22px 6px 22px 6px; }
+  .tz-root { border-color: #C9A77E; }
+  .tz-leaf textarea, .tz-root textarea, .tz-card textarea { margin-bottom: 0; }
+  .tz-leaf label, .tz-root label { white-space: normal; }
+  .tz-leaf ul, .tz-root ul { margin: .3rem 0 0 1.1rem; white-space: normal; }
+  .tz-limbs { display: block; width: 100%; height: 56px; margin: -8px 0 -2px; position: relative; z-index: 0; }
+  .tz-trunk { width: min(100%, 27rem); margin: 0 auto; padding: .9rem 1.1rem; background: linear-gradient(90deg, #6B432A, #8A5A39 45%, #6B432A); border-radius: 14px / 40px; }
+  .tz-trunk h3 { color: #fff; }
+  .tz-card { background: #fff; border-radius: 10px; padding: .6rem .7rem; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .tz-roots { background: #F3E7D6; border-radius: 18px 18px 40px 40px; padding: 1rem 1.1rem 1.6rem; }
+  .tz.active::after { content: ''; position: absolute; inset: -4px; border: 3px solid var(--amber); border-radius: 26px; box-shadow: 0 0 22px rgba(255,176,32,.55); pointer-events: none; z-index: 2; }
+  .tz-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .8rem; }
+  .tz-msg { text-align: center; color: #A33A1B; font-size: .9rem; margin-top: .6rem; font-weight: 600; }
   @media print {
     .site-nav, footer, .tr-tabs, .tr-nav, .tr-actions, .tr-install, .tr a.back, .tr-intro, .tr-warn { display: none !important; }
     .tr { padding: 0; }
     .tr-tree { break-inside: avoid; }
+    .tz-ctl { display: none !important; }
   }
 </style>
 
@@ -95,16 +123,23 @@ import Base from '../../layouts/Base.astro';
   var tabs = document.getElementById('tabs');
   var STEPS = ['1. Проблема', '2. Цели', '3. Действия', '4. Мои деревья'];
   var step = 0;
+  var MIN = 2, MAX = 5;
+  var msg = '';
 
   function newAct() { return { what: '', who: '', res: '' }; }
   function newCause() { return { c: '', goal: '', ind: '', acts: [newAct()] }; }
-  function blank() { return { problem: '', main: '', effects: [''], causes: [newCause()] }; }
+  function blank() { return { problem: '', main: '', effects: ['', ''], results: ['', ''], causes: [newCause(), newCause()], open: 1, gopen: 1 }; }
 
   var data = blank();
   try {
     var saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && saved.causes && saved.effects) data = saved;
   } catch (e) {}
+  while (data.causes.length < MIN) data.causes.push(newCause());
+  while (data.effects.length < MIN) data.effects.push('');
+  if (!data.results) data.results = [];
+  while (data.results.length < data.effects.length) data.results.push('');
+  data.open = data.open || 1; data.gopen = data.gopen || 1;
   var storageOk = true;
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -151,41 +186,138 @@ import Base from '../../layouts/Base.astro';
   function filledCauses() { return data.causes.filter(function (c) { return c.c.trim() || c.goal.trim(); }); }
   function filled(a) { return a.what.trim(); }
 
+  var NS = 'http://www.w3.org/2000/svg';
+  function svg(cls, box, shapes) {
+    var n = document.createElementNS(NS, 'svg');
+    n.setAttribute('viewBox', box); n.setAttribute('preserveAspectRatio', 'none');
+    n.setAttribute('aria-hidden', 'true'); if (cls) n.setAttribute('class', cls);
+    shapes.forEach(function (s) {
+      var e = document.createElementNS(NS, s[0]);
+      for (var k in s[1]) e.setAttribute(k, s[1][k]);
+      n.appendChild(e);
+    });
+    return n;
+  }
+  // kind: 1 проблемы (крона сухая), 2 целей (листья), 3 действий (плоды)
+  function crownArt(kind) {
+    var fill = kind === 1 ? '#ECE7D2' : '#CFE8CF';
+    var shapes = [['path', { fill: fill, d: 'M30 190 C-4 170 -2 115 28 104 C8 60 55 26 92 42 C104 4 168 -6 192 28 C228 6 282 26 272 76 C306 92 306 160 272 176 C268 204 220 204 196 190 C170 208 126 206 106 192 C84 206 44 208 30 190 Z' }]];
+    if (kind === 3) [[24, 120], [66, 40], [150, 14], [238, 38], [280, 128], [222, 188], [80, 190]].forEach(function (c) {
+      shapes.push(['ellipse', { cx: c[0], cy: c[1], rx: 7, ry: 7, fill: '#C0392B' }]);
+    });
+    return svg('', '0 0 300 204', shapes);
+  }
+  function limbs() {
+    var a = { fill: 'none', stroke: '#7A4E30', 'stroke-linecap': 'round' };
+    function path(d, w) { var o = { d: d, 'stroke-width': w }; for (var k in a) o[k] = a[k]; return ['path', o]; }
+    return svg('tz-limbs', '0 0 300 56', [path('M150 60 C146 34 90 34 46 0', 9), path('M150 60 C150 34 122 22 108 0', 8), path('M150 60 C150 34 178 22 192 0', 8), path('M150 60 C154 34 210 34 254 0', 9)]);
+  }
+  function rootArt() {
+    function path(d, w) { return ['path', { d: d, 'stroke-width': w, fill: 'none', stroke: '#7A4E30', 'stroke-linecap': 'round' }]; }
+    return svg('tz-limbs', '0 0 300 56', [path('M150 -4 C146 24 90 22 40 54', 9), path('M150 -4 C150 24 120 30 104 56', 7), path('M150 -4 C150 24 182 30 196 56', 7), path('M150 -4 C154 24 210 22 260 54', 9)]);
+  }
+  function zone(part, state, title, note, nodes) {
+    var inner = el('div', { class: 'tz-in' });
+    inner.appendChild(el('h3', { text: title }));
+    if (note) inner.appendChild(el('p', { class: 'tz-note', text: note }));
+    if (state !== 'closed') nodes.forEach(function (n) { if (n) inner.appendChild(n); });
+    var z = el('div', { class: 'tz tz-' + part + ' ' + state });
+    if (part === 'crown') z.appendChild(crownArt(state === 'kind3' ? 3 : 1));
+    z.appendChild(inner);
+    return z;
+  }
+  function tree(kind, crown, trunk, roots) {
+    crown.replaceChild(crownArt(kind), crown.firstChild);
+    return el('div', { class: 'tz-tree' }, crown, limbs(), trunk, rootArt(), roots);
+  }
+  function grid(items) { var g = el('div', { class: 'tz-grid' }); items.forEach(function (n) { g.appendChild(n); }); return g; }
+  function howto(lines) {
+    var c = el('div', { class: 'tr-card tz-how' }, el('h3', { text: 'Как заполнять' }));
+    var ol = el('ol', {});
+    lines.forEach(function (t) { ol.appendChild(el('li', { text: t })); });
+    c.appendChild(ol);
+    return c;
+  }
+  // открытие частей дерева по очереди: 1 ствол, 2 корни, 3 ветви
+  function stateOf(key, n) { return data[key] < n ? 'closed' : data[key] === n ? 'active' : 'open'; }
+  function nextBtn(key, n, text, ok, warn) {
+    if (data[key] !== n) return null;
+    return el('div', {},
+      el('div', { class: 'tz-ctl' }, el('button', { type: 'button', class: 'tr-btn main', text: text, onclick: function () {
+        if (!ok()) { msg = warn; render(); return; }
+        msg = ''; data[key] = n + 1; save(); render();
+        var a = app.querySelector('.tz.active'); if (a) a.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } })),
+      msg ? el('p', { class: 'tz-msg', role: 'alert', text: msg }) : null);
+  }
+  function count(list) { return list.filter(function (s) { return s.trim(); }).length; }
+  function causeTexts() { return data.causes.map(function (c) { return c.c; }); }
+
   function stepProblem() {
-    var p = card('Дерево проблем', 'Что происходит? Почему это происходит? Каковы причины?');
-    p.appendChild(area('Проблема одной фразой', data, 'problem', 'Кто страдает, где и от чего'));
-    var c = card('Причины (корни)', 'Спрашивайте «почему?» и записывайте каждый ответ отдельно.');
-    data.causes.forEach(function (cause, i) {
+    var how = howto([
+      'Ствол: запишите проблему одной фразой.',
+      'Корни: причины, почему это происходит. От 2 до 5.',
+      'Ветви: последствия, что будет, если проблему не решать. От 2 до 5.',
+      'Жёлтая рамка показывает, что заполнять сейчас. Следующая часть открывается кнопкой под ней.',
+    ]);
+    var trunk = zone('trunk', stateOf('open', 1), 'Ствол: проблема', '', [
+      el('div', { class: 'tz-card' }, area('', data, 'problem', 'Кто страдает, где и от чего')),
+      nextBtn('open', 1, 'Открыть корни ↓', function () { return data.problem.trim(); }, 'Сначала запишите проблему в стволе.'),
+    ]);
+    var roots = data.causes.map(function (cause, i) {
       var row = el('div', { class: 'tr-row' }, area('', cause, 'c', 'Причина ' + (i + 1)));
       row.firstChild.style.flex = '1';
-      if (data.causes.length > 1) row.appendChild(delBtn('Удалить причину вместе с её целью и действиями', cause.c || cause.goal, function () { data.causes.splice(i, 1); }));
-      c.appendChild(row);
+      if (data.causes.length > MIN) row.appendChild(delBtn('Удалить причину вместе с её целью и действиями', cause.c || cause.goal, function () { data.causes.splice(i, 1); }));
+      return el('div', { class: 'tz-root' }, row);
     });
-    c.appendChild(addBtn('+ Добавить причину', function () { data.causes.push(newCause()); }));
-    var e = card('Последствия (ветви)', 'Что будет, если проблему не решать?');
-    data.effects.forEach(function (v, i) {
+    var rz = zone('roots', stateOf('open', 2), 'Корни: причины', data.open < 2 ? 'Откроются после ствола' : 'Спрашивайте «почему?». От 2 до 5 причин.', [
+      grid(roots),
+      data.causes.length < MAX ? el('div', { class: 'tz-ctl' }, addBtn('+ Причина', function () { data.causes.push(newCause()); })) : null,
+      nextBtn('open', 2, 'Открыть ветви ↑', function () { return count(causeTexts()) >= MIN; }, 'Запишите в корнях хотя бы 2 причины.'),
+    ]);
+    var leavesIn = data.effects.map(function (v, i) {
       var row = el('div', { class: 'tr-row' }, area('', data.effects, i, 'Последствие ' + (i + 1)));
       row.firstChild.style.flex = '1';
-      if (data.effects.length > 1) row.appendChild(delBtn('Удалить последствие', v, function () { data.effects.splice(i, 1); }));
-      e.appendChild(row);
+      if (data.effects.length > MIN) row.appendChild(delBtn('Удалить последствие', v, function () { data.effects.splice(i, 1); data.results.splice(i, 1); }));
+      return el('div', { class: 'tz-leaf' }, row);
     });
-    e.appendChild(addBtn('+ Добавить последствие', function () { data.effects.push(''); }));
-    return [p, c, e];
+    var cz = zone('crown', stateOf('open', 3), 'Ветви: последствия', data.open < 3 ? 'Откроются после корней' : 'От 2 до 5 последствий.', [
+      grid(leavesIn),
+      data.effects.length < MAX ? el('div', { class: 'tz-ctl' }, addBtn('+ Последствие', function () { data.effects.push(''); data.results.push(''); })) : null,
+      nextBtn('open', 3, 'Дерево готово ✓', function () { return count(data.effects) >= MIN; }, 'Запишите в ветвях хотя бы 2 последствия.'),
+    ]);
+    var out = [how, tree(1, cz, trunk, rz)];
+    if (data.open > 3) out.push(el('p', { class: 'tz-note', text: 'Дерево проблем построено. Нажмите «Дальше», чтобы перевернуть его в дерево целей.' }));
+    return out;
   }
 
   function stepGoals() {
-    var top = card('Дерево целей', 'Какие изменения нужны? Какой результат должен быть достигнут?');
-    if (data.problem.trim()) top.appendChild(el('p', { text: 'Ваша проблема: ' + data.problem }));
-    top.appendChild(area('Главная цель проекта', data, 'main', 'Каким станет положение, когда проблема решена'));
-    var out = [top];
-    data.causes.forEach(function (cause, i) {
-      var c = card('', '');
-      c.appendChild(el('h3', { text: 'Причина ' + (i + 1) + ': ' + (cause.c || 'не заполнена, вернитесь на шаг 1') }));
-      c.appendChild(area('Цель: что изменится', cause, 'goal', 'Переверните причину в желаемое изменение'));
-      c.appendChild(area('Как поймёте, что достигли', cause, 'ind', 'Сколько, чего и к какому сроку'));
-      out.push(c);
-    });
-    return out;
+    var how = howto([
+      'Переверните дерево проблем. Ствол: проблема становится главной целью.',
+      'Корни: каждая причина становится целью. Добавьте, как поймёте, что достигли.',
+      'Ветви: каждое последствие становится хорошим результатом.',
+    ]);
+    var trunk = zone('trunk', stateOf('gopen', 1), 'Ствол: главная цель', '', [
+      data.problem.trim() ? el('p', { class: 'tz-note', style: 'color:#fff', text: 'Проблема: ' + data.problem }) : null,
+      el('div', { class: 'tz-card' }, area('', data, 'main', 'Каким станет положение, когда проблема решена')),
+      nextBtn('gopen', 1, 'Открыть корни ↓', function () { return data.main.trim(); }, 'Сначала запишите главную цель в стволе.'),
+    ]);
+    var rz = zone('roots', stateOf('gopen', 2), 'Корни: цели', data.gopen < 2 ? 'Откроются после ствола' : '', [
+      grid(data.causes.map(function (cause, i) {
+        return el('div', { class: 'tz-root' },
+          area('Причина: ' + (cause.c || 'не заполнена'), cause, 'goal', 'Что изменится'),
+          el('div', { style: 'height:.5rem' }),
+          area('Как поймёте, что достигли', cause, 'ind', 'Сколько, чего и к какому сроку'));
+      })),
+      nextBtn('gopen', 2, 'Открыть ветви ↑', function () { return data.causes.every(function (c) { return !c.c.trim() || c.goal.trim(); }); }, 'Для каждой причины запишите цель.'),
+    ]);
+    var cz = zone('crown', stateOf('gopen', 3), 'Ветви: результаты', data.gopen < 3 ? 'Откроются после корней' : '', [
+      grid(data.effects.map(function (v, i) {
+        return el('div', { class: 'tz-leaf' }, area('Последствие: ' + (v || 'не заполнено'), data.results, i, 'Что станет лучше'));
+      })),
+      nextBtn('gopen', 3, 'Дерево готово ✓', function () { return count(data.results) >= MIN; }, 'Запишите хотя бы 2 результата.'),
+    ]);
+    return [how, tree(2, cz, trunk, rz)];
   }
 
   function stepActions() {
@@ -203,7 +335,7 @@ import Base from '../../layouts/Base.astro';
         b.appendChild(area('Какие ресурсы нужны', a, 'res', 'Деньги, оборудование, время'));
         c.appendChild(b);
       });
-      c.appendChild(addBtn('+ Добавить действие', function () { cause.acts.push(newAct()); }));
+      if (cause.acts.length < MAX) c.appendChild(addBtn('+ Добавить действие', function () { cause.acts.push(newAct()); }));
       out.push(c);
     });
     return out;
@@ -213,6 +345,9 @@ import Base from '../../layouts/Base.astro';
     var w = [];
     if (!data.problem.trim()) w.push('Не записана проблема.');
     if (!data.main.trim()) w.push('Не записана главная цель.');
+    if (count(causeTexts()) < MIN) w.push('В корнях меньше 2 причин.');
+    if (count(data.effects) < MIN) w.push('В ветвях меньше 2 последствий.');
+    if (count(data.results) < MIN) w.push('В дереве целей меньше 2 результатов.');
     data.causes.forEach(function (c, i) {
       var n = i + 1;
       if (!c.c.trim()) w.push('Причина ' + n + ' пустая.');
@@ -225,41 +360,42 @@ import Base from '../../layouts/Base.astro';
     return w;
   }
 
-  function leaves(list) {
-    var box = el('div', { class: 'tr-leaves' });
-    (list.length ? list : ['Пока пусто']).forEach(function (t) { box.appendChild(el('div', { class: 'tr-box', text: t })); });
-    return box;
-  }
-  function cap(t) { return el('div', { class: 'tr-cap', text: t }); }
-
   function buildTrees() {
-    var t1 = el('div', { class: 'tr-tree' }, el('h2', { text: '1. Дерево проблем' }),
-      cap('Последствия'), leaves(data.effects.filter(function (s) { return s.trim(); })),
-      el('div', { class: 'tr-trunk', text: data.problem || 'Проблема не записана' }),
-      cap('Причины'), leaves(data.causes.map(function (c) { return c.c; }).filter(function (s) { return s.trim(); })));
-    var t2 = el('div', { class: 'tr-tree' }, el('h2', { text: '2. Дерево целей' }),
-      el('div', { class: 'tr-trunk', text: data.main || 'Главная цель не записана' }),
-      cap('Цели и признаки результата'),
-      leaves(data.causes.filter(function (c) { return c.goal.trim(); }).map(function (c) { return c.goal + (c.ind.trim() ? '\nРезультат: ' + c.ind : ''); })));
-    var t3 = el('div', { class: 'tr-tree' }, el('h2', { text: '3. Дерево действий' }));
-    filledCauses().forEach(function (c) {
+    function full(list, cls, empty) {
+      var f = list.filter(function (s) { return s.trim(); });
+      return grid((f.length ? f : [empty || 'Пока пусто']).map(function (t) { return el('div', { class: cls, text: t }); }));
+    }
+    function one(kind, title, crownT, crown, trunkT, trunkText, rootsT, roots) {
+      var t = tree(kind,
+        zone('crown', 'open', crownT, '', [crown]),
+        zone('trunk', 'open', trunkT, '', [el('div', { class: 'tz-card', text: trunkText })]),
+        zone('roots', 'open', rootsT, '', [roots]));
+      return el('div', { class: 'tr-tree' }, el('h2', { text: title }), t);
+    }
+    var goals = data.causes.filter(function (c) { return c.goal.trim(); }).map(function (c) { return c.goal + (c.ind.trim() ? '\nРезультат: ' + c.ind : ''); });
+    var acts = grid(filledCauses().map(function (c) {
       var ul = el('ul', {});
       c.acts.filter(filled).forEach(function (a) {
         var extra = [a.who.trim() && 'кто: ' + a.who, a.res.trim() && 'ресурсы: ' + a.res].filter(Boolean).join('; ');
         ul.appendChild(el('li', { text: a.what + (extra ? ' (' + extra + ')' : '') }));
       });
-      t3.appendChild(el('div', { class: 'tr-branch' }, el('strong', { text: c.goal || c.c }), ul));
-    });
-    return [t1, t2, t3];
+      return el('div', { class: 'tz-root' }, el('strong', { text: c.goal || c.c }), ul);
+    }));
+    return [
+      one(1, '1. Дерево проблем', 'Последствия', full(data.effects, 'tz-leaf'), 'Проблема', data.problem || 'Проблема не записана', 'Причины', full(causeTexts(), 'tz-root')),
+      one(2, '2. Дерево целей', 'Результаты', full(data.results, 'tz-leaf'), 'Главная цель', data.main || 'Главная цель не записана', 'Цели', full(goals, 'tz-root')),
+      one(3, '3. Дерево действий', 'Плоды: результаты', full(data.results, 'tz-leaf'), 'Главная цель', data.main || 'Главная цель не записана', 'Действия', acts),
+    ];
   }
 
   function fileHtml() {
     var wrap = el('div', {}, el('h1', { text: 'Мой проект по методологии «3 Дерева»' }));
     buildTrees().forEach(function (t) { wrap.appendChild(t); });
     wrap.appendChild(el('p', { text: 'Методология «3 Дерева»®, Азат Исраилов, azatisrail.org/3-trees/' }));
-    wrap.querySelectorAll('.tr-box, .tr-trunk, .tr-cap').forEach(function (n) {
+    wrap.querySelectorAll('svg').forEach(function (n) { n.remove(); });
+    wrap.querySelectorAll('.tz-leaf, .tz-card').forEach(function (n) {
       var p = el('p', { text: n.textContent });
-      if (n.className === 'tr-box') p.setAttribute('style', 'margin-left:24pt');
+      if (n.className === 'tz-leaf') p.setAttribute('style', 'margin-left:24pt');
       else p.setAttribute('style', 'font-weight:bold');
       n.replaceWith(p);
     });
@@ -301,6 +437,8 @@ import Base from '../../layouts/Base.astro';
       problem: 'Молодёжь нашего села не может найти работу',
       main: 'Молодые люди села зарабатывают у себя дома',
       effects: ['Молодёжь уезжает на заработки', 'Семьи живут на переводы'],
+      results: ['Молодёжь остаётся в селе', 'Семьи зарабатывают на месте'],
+      open: 4, gopen: 4,
       causes: [
         { c: 'Нет востребованных навыков', goal: 'Молодые люди получают профессию', ind: '30 человек прошли обучение за 6 месяцев', acts: [{ what: 'Провести курсы швейного дела и ремонта техники', who: 'Молодёжный центр и два мастера', res: 'Помещение, швейные машины, оплата мастеров' }] },
         { c: 'Мало рабочих мест', goal: 'В селе появляются рабочие места', ind: '10 новых мест за год', acts: [{ what: 'Открыть швейный цех', who: 'Инициативная группа', res: 'Грант на оборудование, аренда' }] },
@@ -310,7 +448,7 @@ import Base from '../../layouts/Base.astro';
   }
 
   function track(name) { if (window.gtag) window.gtag('event', name); }
-  function go(n) { step = n; render(); track('3trees_step_' + (n + 1)); tabs.scrollIntoView({ block: 'start' }); }
+  function go(n) { step = n; msg = ''; render(); track('3trees_step_' + (n + 1)); tabs.scrollIntoView({ block: 'start' }); }
 
   function render() {
     tabs.textContent = '';
