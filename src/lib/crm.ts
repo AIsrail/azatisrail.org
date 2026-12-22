@@ -105,6 +105,9 @@ export const giftPlan = (c: { offer: string }) => (c.offer === 'fundan' ? '2m_bo
 export function replyInfo(c: { status: string; paid_at: string; codes_n?: number }, evs: { who: string; text: string; at: string }[]) {
   let lastOut = -1;
   evs.forEach((e, i) => { if (e.who === 'out') lastOut = i; });
+  // Последнее слово за клиентом: он написал, а мы еще не ответили.
+  const talk = evs.filter((e) => e.who === 'in' || e.who === 'out');
+  const awaiting = talk.length > 0 && talk[talk.length - 1].who === 'in';
   const ddmm = (at: string) => `${at.slice(8, 10)}.${at.slice(5, 7)}`;
   const outAt = lastOut >= 0 ? `${ddmm(evs[lastOut].at)} ${evs[lastOut].at.slice(11, 16)}` : '';
   let reaction = '';
@@ -113,5 +116,30 @@ export function replyInfo(c: { status: string; paid_at: string; codes_n?: number
     const reply = evs.slice(lastOut + 1).filter((e) => e.who === 'in').pop();
     reaction = reply ? `ответил: «${reply.text.slice(0, 80)}»` : 'пока молчит';
   }
-  return { outAt, reaction };
+  return { outAt, reaction, awaiting };
+}
+
+// Что делать с клиентом прямо сейчас: одна строка и цвет (urgent красный, go зеленый, wait желтый, new синий).
+export function nextStep(c: any, day: string): { text: string; tone: string } {
+  if (c.status === 'no') return { text: 'Отказ, делать ничего не нужно', tone: 'idle' };
+  const parts: string[] = [];
+  const open = c.status !== 'done';
+  if (open && c.reply?.awaiting) parts.push('ответить клиенту');
+  if (open && c.next_date && c.next_date <= day) parts.push('напомнить о себе');
+  const urgent = parts.length > 0;
+  if (needsBook(c)) {
+    if (!c.codes_n) parts.push('выдать код Fundan');
+    else if (!c.codes_sent) parts.push('отправить клиенту код Fundan');
+    if (!c.book_sent) parts.push('отправить книгу');
+  }
+  if (parts.length) {
+    const text = parts.join(' → ');
+    return { text: text[0].toUpperCase() + text.slice(1), tone: urgent ? 'urgent' : 'go' };
+  }
+  const when = c.next_date ? `, напомнить ${ruDate(c.next_date)}` : ', назначьте напоминание';
+  if (c.status === 'new') return { text: 'Ответить на первое сообщение', tone: 'new' };
+  if (c.status === 'replied') return { text: `Ждем клиента${when}`, tone: 'wait' };
+  if (c.status === 'wait') return { text: 'Ждем оплату и чек', tone: 'wait' };
+  if (c.status === 'paid') return { text: 'Все выдано. Нажмите «Дальше», когда клиент получит книгу', tone: 'ok' };
+  return { text: 'Закрыт', tone: 'idle' };
 }

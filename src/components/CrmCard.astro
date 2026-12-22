@@ -1,26 +1,46 @@
 ---
 // Карточка клиента в CRM. Без скриптов: кнопки это обычные формы.
-import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT, waNumber, needsBook, ruDate, replyInfo, giftPlan } from '../lib/crm';
+import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT, waNumber, needsBook, ruDate, giftPlan, nextStep, today } from '../lib/crm';
 const { c, back, compact = false } = Astro.props;
 const phone = waNumber(c.phone);
 const info = c.reply ?? null;
+const todo = nextStep(c, today());
+const title = c.name || c.phone || 'Без имени';
+const initial = (title.replace(/[^\p{L}]/gu, '')[0] ?? '☎').toUpperCase();
+const book = needsBook(c);
 ---
-<article class="box card">
-  <div class="item">
-    <a class="name" href={`/crm?id=${c.id}`}>{c.name || c.phone}</a>
-    {!compact && <span class="tag">{STATUSES[c.status]}</span>}
+<article class={`card st-${c.status}`}>
+  <div class="head">
+    <span class="ava">{initial}</span>
+    <div class="who">
+      <a class="name" href={`/crm?id=${c.id}`}>{title}</a>
+      {c.name && c.phone && <span class="ph">{c.phone}</span>}
+    </div>
+    {!compact && <span class="badge">{STATUSES[c.status]}</span>}
   </div>
-  <p class="muted"><b>{SOURCES[c.source]}</b> · {OFFERS[c.offer]}{compact ? '' : ` · ${CHANNELS[c.channel]}`}{c.next_date ? ` · напомнить ${c.next_date.split('-').reverse().join('.')}` : ''}</p>
+  <div class="chips">
+    <span class="chip chip-src">{SOURCES[c.source]}</span>
+    <span class="chip">{OFFERS[c.offer]}</span>
+    {!compact && <span class="chip chip-ch">{CHANNELS[c.channel]}</span>}
+    {c.next_date && <span class="chip chip-date">Напомнить {ruDate(c.next_date)}</span>}
+  </div>
+  <div class={`todo tone-${todo.tone}`}><span>Что делать</span><b>{todo.text}</b></div>
   {!compact && info && (info.outAt || info.reaction) && (
-    <p class="muted">{info.outAt && <>Наш ответ: <b>{info.outAt}</b></>}{info.outAt && info.reaction ? ' · ' : ''}{info.reaction && <>Реакция: <b>{info.reaction}</b></>}</p>
+    <div class="talk">
+      {info.outAt && <p class="t-out"><i>Мы ответили</i> {info.outAt}</p>}
+      {info.reaction && <p class="t-in"><i>Клиент</i> {info.reaction}</p>}
+    </div>
   )}
-  {needsBook(c) && !compact && (
-    <p class="muted">Код Fundan: {c.codes_n ? <b>выдан</b> : <b class="warn">не выдан (положен: {c.offer === 'fundan' ? '2 месяца' : '1 месяц'})</b>}</p>
+  {book && !compact && (
+    <div class="steps">
+      <span class="step ok">✓ Оплата</span>
+      <span class={`step ${c.codes_n && c.codes_sent ? 'ok' : 'todo'}`}>{c.codes_n && c.codes_sent ? '✓' : '○'} Код Fundan{!c.codes_n ? `, ${c.offer === 'fundan' ? '2 мес' : '1 мес'}` : c.codes_sent ? ' отправлен' : ' выдан, не отправлен'}</span>
+      <span class={`step ${c.book_sent ? 'ok' : 'todo'}`}>{c.book_sent ? '✓' : '○'} Книга{c.book_sent ? ` ${ruDate(c.book_sent_at)}` : ''}{c.track ? `, ${c.track}` : ''}</span>
+      <span class={`step ${c.address ? 'ok' : 'todo'}`}>{c.address ? '✓' : '○'} Адрес</span>
+    </div>
   )}
-  {needsBook(c) && (
-    <p class="muted">Книга: {c.book_sent ? <b>отправлена{c.book_sent_at ? ` ${ruDate(c.book_sent_at)}` : ''}{c.track ? `, ${c.track}` : ''}</b> : <b class="warn">не отправлена</b>}{c.address ? <> · Адрес: {c.address}</> : <> · <b class="warn">адрес не указан</b></>}</p>
-  )}
-  {!needsBook(c) && !compact && c.address && <p class="muted">Адрес: {c.address}</p>}
+  {book && !compact && c.address && <p class="addr">📍 {c.address}</p>}
+  {!book && !compact && c.address && <p class="addr">📍 {c.address}</p>}
   {!compact && c.note && <p class="note">{c.note}</p>}
   <div class="row">
     {NEXT[c.status] && (
@@ -32,34 +52,40 @@ const info = c.reply ?? null;
         <button class="small">Дальше: {STATUSES[NEXT[c.status]]} →</button>
       </form>
     )}
-    {needsBook(c) && ['yes', 'no'].map((v) => (
-      <form method="post" action="/crm">
-        <input type="hidden" name="action" value="book" />
-        <input type="hidden" name="id" value={c.id} />
-        <input type="hidden" name="sent" value={v} />
-        <input type="hidden" name="back" value={back} />
-        <button class={`small ${(v === 'yes') === Boolean(c.book_sent) ? '' : 'plain'}`}>Книга отправлена: {v === 'yes' ? 'Да' : 'Нет'}</button>
-      </form>
-    ))}
-    {needsBook(c) && (
-      c.codes_n ? (
-        <>
-          <button class="small" disabled>Код выдан: Да</button>
-          <button class="small plain" disabled>Код выдан: Нет</button>
-        </>
-      ) : (
-        <>
-          <form method="post" action="/crm">
-            <input type="hidden" name="action" value="code" />
-            <input type="hidden" name="id" value={c.id} />
-            <input type="hidden" name="plan" value={giftPlan(c)} />
-            <button class="small plain">Код выдан: Да (выдать {c.offer === 'fundan' ? '2 мес' : '1 мес'})</button>
-          </form>
-          <button class="small" disabled>Код выдан: Нет</button>
-        </>
-      )
-    )}
-    {phone && <a href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-    <a href={`/crm?id=${c.id}`}>Открыть</a>
+    {phone && <a class="btn-link" href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer">Открыть WhatsApp</a>}
+    <a class="btn-link" href={`/crm?id=${c.id}`}>Карточка</a>
   </div>
+  {book && (
+    <div class="issue">
+      <div class="grp"><span class="lbl">Книга отправлена</span>
+        {['yes', 'no'].map((v) => (
+          <form method="post" action="/crm">
+            <input type="hidden" name="action" value="book" />
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="sent" value={v} />
+            <input type="hidden" name="back" value={back} />
+            <button class={`small ${(v === 'yes') === Boolean(c.book_sent) ? (v === 'yes' ? 'on-yes' : 'on-no') : 'plain'}`}>{v === 'yes' ? 'Да' : 'Нет'}</button>
+          </form>
+        ))}
+      </div>
+      <div class="grp"><span class="lbl">Код Fundan выдан</span>
+        {c.codes_n ? (
+          <>
+            <button class="small on-yes" disabled>Да</button>
+            <button class="small plain" disabled>Нет</button>
+          </>
+        ) : (
+          <>
+            <form method="post" action="/crm">
+              <input type="hidden" name="action" value="code" />
+              <input type="hidden" name="id" value={c.id} />
+              <input type="hidden" name="plan" value={giftPlan(c)} />
+              <button class="small plain" title="Нажатие сразу создаст код">Да, выдать {c.offer === 'fundan' ? '2 мес' : '1 мес'}</button>
+            </form>
+            <button class="small on-no" disabled>Нет</button>
+          </>
+        )}
+      </div>
+    </div>
+  )}
 </article>

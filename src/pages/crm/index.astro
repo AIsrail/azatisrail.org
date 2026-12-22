@@ -85,6 +85,14 @@ if (Astro.request.method === 'POST') {
     if (res.meta.changes) await addEvent(id, 'note', sent ? 'Книга отправлена' : 'Отметка об отправке книги снята');
     const back = get('back');
     return Astro.redirect(back.startsWith('?') ? `/crm${back}` : '/crm', 303);
+  } else if (authed && action === 'codesent') {
+    const id = Number(get('id'));
+    const codeId = Number(get('code_id'));
+    const sent = get('sent') === 'yes';
+    const res = await db.prepare("UPDATE codes SET sent_at = ? WHERE id = ? AND contact_id = ? AND (sent_at <> '') = ?")
+      .bind(sent ? new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ') : '', codeId, id, sent ? 0 : 1).run();
+    if (res.meta.changes) await addEvent(id, sent ? 'out' : 'note', sent ? 'Код Fundan отправлен клиенту' : 'Отметка об отправке кода снята');
+    return Astro.redirect(`/crm?id=${id}`, 303);
   } else if (authed && action === 'event') {
     const id = Number(get('id'));
     const text = get('text', 2000);
@@ -133,7 +141,7 @@ let edit: any = null;
 let history: any[] = [];
 let codes: any[] = [];
 if (authed) {
-  all = (await db.prepare('SELECT c.*, (SELECT COUNT(*) FROM codes k WHERE k.contact_id = c.id) AS codes_n FROM contacts c ORDER BY updated_at DESC, id DESC').all()).results;
+  all = (await db.prepare("SELECT c.*, (SELECT COUNT(*) FROM codes k WHERE k.contact_id = c.id) AS codes_n, (SELECT COUNT(*) FROM codes k WHERE k.contact_id = c.id AND k.sent_at <> '') AS codes_sent FROM contacts c ORDER BY updated_at DESC, id DESC").all()).results;
   const evs = (await db.prepare("SELECT contact_id, who, text, datetime(created_at, '+6 hours') AS at FROM events ORDER BY id").all()).results;
   const byContact = new Map<number, any[]>();
   for (const e of evs) byContact.set(e.contact_id, [...(byContact.get(e.contact_id) ?? []), e]);
@@ -165,18 +173,18 @@ const due = picked.filter((c) => c.next_date && c.next_date <= today() && !['don
 const money = paidSum(picked);
 // Каждый клиент попадает только в первый подходящий раздел «Сегодня».
 const shown = new Set<number>();
-const section = (title: string, test: (c: any) => boolean, withDone = false) => {
+const section = (title: string, tone: string, test: (c: any) => boolean, withDone = false) => {
   const list = picked.filter((c) => !shown.has(c.id) && (withDone ? c.status !== 'no' : !['done', 'no'].includes(c.status)) && test(c));
   list.forEach((c) => shown.add(c.id));
-  return { title, list };
+  return { title, tone, list };
 };
 const sections = [
-  section('Пора напомнить', (c) => c.next_date && c.next_date <= today()),
-  section('Новые, ответить', (c) => c.status === 'new'),
-  section('Оплатили: отправить книгу или выдать код Fundan', (c) => needsBook(c) && (!c.book_sent || !c.codes_n), true),
-  section('Оплатили, отдать доступ', (c) => c.status === 'paid'),
-  section('Ждем оплату', (c) => c.status === 'wait'),
-  section('Ответили, напоминание не назначено', (c) => c.status === 'replied' && !c.next_date),
+  section('Клиент написал, ждет нашего ответа', 'urgent', (c) => c.reply?.awaiting),
+  section('Пора напомнить', 'urgent', (c) => c.next_date && c.next_date <= today()),
+  section('Оплатили: отправить книгу или выдать код Fundan', 'go', (c) => needsBook(c) && (!c.book_sent || !c.codes_sent), true),
+  section('Новые, ответить', 'new', (c) => c.status === 'new'),
+  section('Ждем оплату', 'wait', (c) => c.status === 'wait'),
+  section('Ответили, напоминание не назначено', 'wait', (c) => c.status === 'replied' && !c.next_date),
 ].filter((x) => x.list.length);
 const back = Astro.url.search;
 // Деньги за выбранный месяц.
@@ -191,6 +199,10 @@ const monthPaid = picked.filter((c) => PAID.includes(c.status) && c.paid_at.star
 const undated = picked.filter((c) => PAID.includes(c.status) && !c.paid_at);
 const owing = picked.filter((c) => c.status === 'wait');
 const total = (list: any[]) => list.reduce((sum, c) => sum + amountOf(c), 0).toLocaleString('ru-RU');
+const kpiAwait = picked.filter((c) => c.reply?.awaiting && !['done', 'no'].includes(c.status)).length;
+const kpiIssue = picked.filter((c) => needsBook(c) && (!c.book_sent || !c.codes_sent)).length;
+const kpiPay = owing.length;
+const monthNow = all.filter((c) => PAID.includes(c.status) && c.paid_at.startsWith(today().slice(0, 7)));
 const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '', track: '' };
 ---
 <!DOCTYPE html>
@@ -203,7 +215,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
   <style is:inline>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #F7FBF4; color: #0F2A1E; font: 16px/1.5 system-ui, sans-serif; }
-    main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px; }
     header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
     h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-bottom: 10px; }
     a { color: #1A6A43; }
@@ -228,7 +240,54 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     .note { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; font-size: .92rem; }
     .check { width: auto; }
     .warn { color: #B45309; }
-    button:disabled { cursor: default; }
+    /* Этапы: у каждого свой цвет, чтобы с одного взгляда было видно, кто где */
+    .card { --c: #1A6A43; --bg: #DDF5E4; background: #fff; border: 1px solid #D6E6DA; border-left: 6px solid var(--c); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 1px 2px rgba(15,42,30,.05); }
+    .st-new { --c: #2563EB; --bg: #E4EDFE; } .st-replied { --c: #7C3AED; --bg: #EFE7FE; } .st-wait { --c: #D97706; --bg: #FFF1D6; }
+    .st-paid { --c: #15803D; --bg: #DDF5E4; } .st-done { --c: #6B7F72; --bg: #E8EEE9; } .st-no { --c: #B91C1C; --bg: #FBE4E4; }
+    .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; margin-bottom: 18px; }
+    .col .cards, .col .card { margin-bottom: 8px; }
+    .head { display: flex; align-items: center; gap: 10px; }
+    .ava { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--bg); color: var(--c); display: grid; place-items: center; font-weight: 700; }
+    .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .who .ph { font-size: .8rem; color: #4B6455; }
+    .badge { background: var(--bg); color: var(--c); border-radius: 999px; padding: 3px 11px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: #F0F4F1; border-radius: 6px; padding: 2px 8px; font-size: .78rem; color: #35503F; }
+    .chip-src { background: #E4EDFE; color: #1E40AF; } .chip-date { background: #FFF1D6; color: #92400E; font-weight: 600; }
+    .todo { border-radius: 10px; padding: 8px 11px; display: flex; flex-direction: column; gap: 1px; background: #F0F4F1; border-left: 4px solid #9AAFA1; }
+    .todo span { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; opacity: .75; }
+    .todo b { font-size: .95rem; }
+    .tone-urgent { background: #FBE4E4; border-color: #DC2626; color: #7F1D1D; }
+    .tone-go { background: #DDF5E4; border-color: #15803D; color: #14532D; }
+    .tone-wait { background: #FFF1D6; border-color: #D97706; color: #78350F; }
+    .tone-new { background: #E4EDFE; border-color: #2563EB; color: #1E3A8A; }
+    .tone-ok { background: #E8EEE9; border-color: #6B7F72; color: #2F4A3A; }
+    .talk p { font-size: .88rem; padding: 2px 0 2px 10px; border-left: 3px solid #D6E6DA; margin-top: 3px; overflow-wrap: anywhere; }
+    .talk i { font-style: normal; font-weight: 700; margin-right: 4px; }
+    .t-out { border-color: #1A6A43 !important; } .t-out i { color: #1A6A43; }
+    .t-in { border-color: #D97706 !important; } .t-in i { color: #B45309; }
+    .steps { display: flex; flex-wrap: wrap; gap: 6px; }
+    .step { border-radius: 999px; padding: 3px 10px; font-size: .8rem; font-weight: 600; white-space: nowrap; display: inline-block; }
+    .step.ok { background: #DDF5E4; color: #14532D; } .step.todo { background: #FFF1D6; color: #92400E; }
+    .addr { font-size: .86rem; color: #35503F; overflow-wrap: anywhere; }
+    .card .row { margin-top: 2px; }
+    .btn-link { padding: 6px 12px; border: 1px solid #D6E6DA; border-radius: 999px; text-decoration: none; font-size: .86rem; font-weight: 600; }
+    .issue { background: #F7FBF4; border: 1px dashed #BBD3C1; border-radius: 10px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    .issue .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .issue .lbl { font-size: .8rem; font-weight: 600; color: #35503F; }
+    button.on-yes { background: #15803D; color: #fff; } button.on-no { background: #6B7F72; color: #fff; }
+    button:disabled { cursor: default; opacity: .85; }
+    a.send-tg { background: #2563EB; }
+    .lbl { font-size: .85rem; font-weight: 600; color: #35503F; }
+    .sec { margin-bottom: 8px; }
+    .sech { display: flex; align-items: center; gap: 10px; font-size: 1rem; padding: 9px 14px; border-radius: 10px; border-left: 6px solid; margin-bottom: 10px; }
+    .count { background: rgba(255,255,255,.75); border-radius: 999px; padding: 1px 10px; font-size: .85rem; }
+    .kpis { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 18px; }
+    .kpi { border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; border: 1px solid transparent; }
+    .kpi b { font-size: 1.7rem; line-height: 1.1; } .kpi span { font-size: .82rem; }
+    .k-urgent { background: #FBE4E4; color: #7F1D1D; } .k-go { background: #DDF5E4; color: #14532D; }
+    .k-wait { background: #FFF1D6; color: #78350F; } .k-ok { background: #E4EDFE; color: #1E3A8A; }
+
     textarea[readonly] { font-size: .86rem; margin-top: 6px; }
     a.send { display: inline-block; background: #1A6A43; color: #fff; padding: 9px 16px; border-radius: 999px; font-weight: 600; text-decoration: none; }
     .month { font-size: 1.15rem; margin-bottom: 10px; } .month a { padding: 4px 12px; text-decoration: none; }
@@ -353,10 +412,16 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
 
       {!edit && view === 'today' && (
         <>
+          <div class="kpis">
+            <div class="kpi k-urgent"><b>{kpiAwait}</b><span>ждут нашего ответа</span></div>
+            <div class="kpi k-go"><b>{kpiIssue}</b><span>оплатили, надо выдать</span></div>
+            <div class="kpi k-wait"><b>{kpiPay}</b><span>ждем оплату · {total(owing)} сом</span></div>
+            <div class="kpi k-ok"><b>{total(monthNow)}</b><span>получено в этом месяце, сом</span></div>
+          </div>
           {sections.map((x) => (
-            <section>
-              <h2>{x.title}: {x.list.length}</h2>
-              {x.list.map((c) => <CrmCard c={c} back={back} />)}
+            <section class="sec">
+              <h2 class={`sech tone-${x.tone}`}>{x.title}<span class="count">{x.list.length}</span></h2>
+              <div class="cards">{x.list.map((c) => <CrmCard c={c} back={back} />)}</div>
             </section>
           ))}
           {!sections.length && <p class="box">На сегодня дел нет.</p>}
@@ -389,7 +454,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <p class="box item"><a href={`/crm?id=${c.id}`}>{c.paid_at.slice(8)}.{c.paid_at.slice(5, 7)} · {c.name || c.phone}</a><b>{total([c])} сом</b></p>
           ))}
           <h2>Ждем оплату: {total(owing)} сом</h2>
-          {owing.map((c) => <CrmCard c={c} back={back} />)}
+          <div class="cards">{owing.map((c) => <CrmCard c={c} back={back} />)}</div>
           {!owing.length && <p class="muted">Никто не должен.</p>}
           {undated.length > 0 && (
             <>
@@ -418,7 +483,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             <input name="q" value={q} placeholder="Имя, телефон, город, заметка" style="flex:1;min-width:200px;width:auto" />
             <button>Найти</button>
           </form>
-          {rows.map((c) => <CrmCard c={c} back={back} />)}
+          <div class="cards">{rows.map((c) => <CrmCard c={c} back={back} />)}</div>
           {!rows.length && <p class="muted">Здесь пока никого нет.</p>}
         </>
       )}

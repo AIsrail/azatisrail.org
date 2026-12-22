@@ -13,7 +13,22 @@ const issued = codes.some((x: any) => x.ref === currentRef);
     <div class="ev ev-out">
       <p><b>{PLANS[x.plan]}</b> · код {x.code}{x.expires_at ? ` · до ${x.expires_at.slice(0, 10).split('-').reverse().join('.')}` : ''}</p>
       <textarea readonly rows="5">{x.text}</textarea>
-      {phone && <p class="row"><a class="send" href={`https://wa.me/${phone}?text=${encodeURIComponent(x.text)}`} target="_blank" rel="noopener noreferrer">Отправить в WhatsApp</a></p>}
+      <div class="row">
+        {phone && <a class="send" href={`https://wa.me/${phone}?text=${encodeURIComponent(x.text)}`} target="_blank" rel="noopener noreferrer">Отправить в WhatsApp</a>}
+        <a class="send send-tg" href={`https://t.me/share/url?url=${encodeURIComponent(x.link)}&text=${encodeURIComponent(x.text)}`} target="_blank" rel="noopener noreferrer">Отправить в Telegram</a>
+        <span class="lbl">Отправлено клиенту:</span>
+        {['yes', 'no'].map((v) => (
+          <form method="post" action="/crm">
+            <input type="hidden" name="action" value="codesent" />
+            <input type="hidden" name="id" value={c.id} />
+            <input type="hidden" name="code_id" value={x.id} />
+            <input type="hidden" name="sent" value={v} />
+            <button class={`small ${(v === 'yes') === Boolean(x.sent_at) ? (v === 'yes' ? 'on-yes' : 'on-no') : 'plain'}`}>{v === 'yes' ? 'Да' : 'Нет'}</button>
+          </form>
+        ))}
+        {x.sent_at && <span class="muted">{x.sent_at.slice(8, 10)}.{x.sent_at.slice(5, 7)} {x.sent_at.slice(11, 16)}</span>}
+      </div>
+      {!x.sent_at && <p class="muted">Нажали «Отправить», потом отметьте «Да»: отметка попадет в историю клиента.</p>}
     </div>
   ))}
   <details open={!issued}>
