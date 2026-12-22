@@ -14,7 +14,7 @@ const issued = codes.some((x: any) => x.ref === currentRef);
       <p><b>{PLANS[x.plan]}</b> · код {x.code}{x.expires_at ? ` · до ${x.expires_at.slice(0, 10).split('-').reverse().join('.')}` : ''}</p>
       <textarea readonly rows="5">{x.text}</textarea>
       <div class="row">
-        {phone && <a class="send" href={`https://wa.me/${phone}?text=${encodeURIComponent(x.text)}`} target="_blank" rel="noopener noreferrer">Отправить в WhatsApp</a>}
+        <a class="send" href={`https://wa.me/${phone}?text=${encodeURIComponent(x.text)}`} target="_blank" rel="noopener noreferrer">Отправить в WhatsApp{phone ? '' : ' (выберете чат сами)'}</a>
         <a class="send send-tg" href={`https://t.me/share/url?url=${encodeURIComponent(x.link)}&text=${encodeURIComponent(x.text)}`} target="_blank" rel="noopener noreferrer">Отправить в Telegram</a>
         <span class="lbl">Отправлено клиенту:</span>
         {['yes', 'no'].map((v) => (
