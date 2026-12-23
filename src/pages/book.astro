@@ -217,7 +217,7 @@ const bookLd = {
   .method-lead { max-width: 40rem; font-size: 1rem; line-height: 1.85; margin: -1.2rem 0 2.5rem; color: var(--ink-muted); }
 
   /* REVIEWS */
-  .rev { background: var(--bg-card); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .rev { background: var(--bg-card); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); scroll-margin-top: 68px; }
   .rev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
   .rcard { background: var(--bg); border: 1px solid var(--border); padding: 2.4rem 2.2rem 2rem; display: flex; flex-direction: column; position: relative; }
   .rcard::before { content: '“'; position: absolute; top: 0.3rem; left: 1.6rem; font-family: var(--serif); font-size: 6rem; line-height: 1; color: var(--accent-light); opacity: 0.35; }
@@ -524,7 +524,7 @@ const bookLd = {
 </section>
 
 <!-- REVIEWS -->
-<section class="rev bk-section">
+<section class="rev bk-section" id="otzyvy">
   <div class="bk-wrap">
     <span class="bk-tag">Отзывы</span>
     <h2 class="bk-title">Что говорят <em>читатели</em></h2>
@@ -540,6 +540,15 @@ const bookLd = {
     </div>
   </div>
 </section>
+
+<script is:inline>
+  // ссылка book#otzyvy из переписки с клиентами: открыть сразу на отзывах, без долгой прокрутки
+  if (location.hash === '#otzyvy') {
+    var toReviews = function () { document.getElementById('otzyvy').scrollIntoView({ behavior: 'instant', block: 'start' }); };
+    toReviews();
+    addEventListener('load', function () { setTimeout(toReviews, 50); });
+  }
+</script>
 
 <!-- FUNDAN GIFT -->
 <section class="gift" id="gift">
