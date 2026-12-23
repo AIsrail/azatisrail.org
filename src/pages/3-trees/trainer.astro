@@ -299,6 +299,12 @@ import Base from '../../layouts/Base.astro';
     .vt-scroll, .ag-scroll { overflow: visible; }
     .art-tree .ag { min-width: 0; }
   }
+  .tr-chips button small { display: block; font-size: .72rem; opacity: .85; }
+  .tr-chips button.todo { border: 2px solid #E9C46A; }
+  .tr-chips button.todo:not([aria-current]) { color: #FFE7A8; animation: ready 1.6s ease-in-out infinite; }
+  .tr-todo { text-align: center; margin-top: 1rem; }
+  .tr-todo p { margin: 0 0 .7rem; font-weight: 600; }
+  .tr-todo[hidden] { display: none; }
   .tr .dr, .tr .dr-sub { width: 100%; border-collapse: collapse; }
   .tr .dr th, .tr .dr td { border: 1px solid rgba(148,220,190,.22); padding: .55rem .65rem; text-align: left; vertical-align: top; font-size: .88rem; line-height: 1.5; }
   .tr .dr > tbody > tr > th, .tr .dr > tr > th { width: 24%; color: #3BE3A5; }
@@ -568,7 +574,33 @@ import Base from '../../layouts/Base.astro';
     } });
     return el('div', { class: 'tz-next' }, el('div', { class: 'tz-ctl' }, b), el('p', { class: 'tz-msg', id: 'need', role: 'alert' }));
   }
+  function treeDone(i) { return data.causes[i].acts.every(function (a) { return COLS.every(function (col) { return has(a[col.k]); }); }); }
+  // первое незаполненное дерево действий, кроме открытого
+  function todoTree() {
+    var list = picked();
+    for (var n = 0; n < list.length; n++) if (n !== cur && !treeDone(list[n])) return n;
+    return -1;
+  }
+  function openTree(n) { cur = n; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); }
+  function refreshTodo() {
+    if (step !== 2) return;
+    var list = picked(), nx = todoTree();
+    app.querySelectorAll('.tr-chips button').forEach(function (b, n) {
+      if (list[n] === undefined) return;
+      var full = treeDone(list[n]);
+      b.querySelector('small').textContent = full ? '✓ заполнено' : 'заполните';
+      b.classList.toggle('todo', !full);
+    });
+    var box = document.getElementById('todo'), b = document.getElementById('done');
+    if (b && list.length > 1) b.textContent = nx >= 0 ? 'Дальше: заполните дерево ' + (nx + 1) + ' →' : 'Дальше: мои деревья и черновик →';
+    if (!box) return;
+    box.hidden = nx < 0;
+    if (nx < 0) return;
+    box.querySelector('p').textContent = 'Ещё не заполнено дерево ' + (nx + 1) + ': «' + (data.causes[list[nx]].goal || 'задача') + '». Без него черновик проекта будет неполным.';
+    box.querySelector('button').textContent = 'Заполнить дерево ' + (nx + 1) + ' →';
+  }
   function refreshDone() {
+    refreshTodo();
     var b = document.getElementById('done');
     if (!b) return;
     var ok = !missing().length;
@@ -775,7 +807,8 @@ import Base from '../../layouts/Base.astro';
     if (cur >= list.length) cur = 0;
     var chips = el('div', { class: 'tr-chips' });
     list.forEach(function (i, n) {
-      var b = el('button', { type: 'button', text: 'Дерево ' + (n + 1) + ': ' + (data.causes[i].goal || 'задача ' + (i + 1)), onclick: function () { cur = n; msg = ''; render(); } });
+      var b = el('button', { type: 'button', onclick: function () { cur = n; msg = ''; render(); } },
+        el('span', { text: 'Дерево ' + (n + 1) + ': ' + (data.causes[i].goal || 'задача ' + (i + 1)) }), el('small', {}));
       if (n === cur) b.setAttribute('aria-current', 'true');
       chips.appendChild(b);
     });
@@ -794,12 +827,12 @@ import Base from '../../layouts/Base.astro';
     });
     var trunk = zone('trunk', 'open', 'Ствол: план по шагам, снизу вверх', '', [plus, actGrid(c, true), el('p', { class: 'tz-note', id: 'budget' }), more]);
     var crown = zone('crown', 'open', 'Ветви: результат (шаг 8)', '', [el('div', { class: 'tz-card tz-key', text: data.results[i] || 'Результат не заполнен, вернитесь на шаг 2' })]);
-    crown.appendChild(cur < list.length - 1
-      ? doneBtn('Дальше: следующее дерево действий →', function () { cur++; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); })
-      : doneBtn('Дальше: мои деревья →', function () { go(3); }));
+    crown.appendChild(doneBtn('Дальше: мои деревья и черновик →', function () { var nx = todoTree(); if (nx >= 0) openTree(nx); else go(3); }));
     var t = tree(3, crown, trunk, roots);
     t.classList.add('wide');
     out.push(t);
+    if (list.length > 1) out.push(el('div', { class: 'tr-warn tr-todo', id: 'todo' }, el('p', {}),
+      el('button', { type: 'button', class: 'tr-btn main', onclick: function () { var nx = todoTree(); if (nx >= 0) openTree(nx); } })));
     return out;
   }
 
