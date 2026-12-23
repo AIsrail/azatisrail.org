@@ -314,6 +314,8 @@ import Base from '../../layouts/Base.astro';
   .tr .dr .dr-task { font-weight: 700; }
   .tr .dr textarea, .tr .dr input, .tr .dr select { width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); background: rgba(0,0,0,.34); border: 1px dashed rgba(233,196,106,.45); border-radius: 8px; padding: .35rem .45rem; margin: 0; min-height: 2.2rem; }
   .tr .dr textarea { resize: vertical; field-sizing: content; }
+  .tr .dr select { min-width: 7.2rem; }
+  .tr .dr .dr-more { margin-top: .35rem; min-height: 1.2rem; }
   .tr .dr select option { color: #111; background: #fff; }
   .dr-pv { display: none; }
   @media (max-width: 639px) {
@@ -904,6 +906,18 @@ import Base from '../../layouts/Base.astro';
       return el('span', { class: 'dr-f' }, t, pv);
     }
     function own(obj, key, hint, one) { return f(obj[key], function (v) { obj[key] = v; }, hint, one); }
+    // «нет», прочерк и ноль в черновик не переносим
+    function real(t) { t = String(t || '').trim(); return !!t && !/^(нет|не|нет риска|нет рисков|никаких|отсутствует|не имеется|0|[-–—.]+)[.!]?$/i.test(t); }
+    // пустая ячейка, в которую участник вписывает своё
+    var more = dr.more || {};
+    function blankCell(key, n, field, one) {
+      var list = more[key] || (more[key] = []);
+      while (list.length <= n) list.push({});
+      var v = list[n][field] || '';
+      if (!edit) return el('span', { text: v });
+      return f(v, function (x) { list[n][field] = x; dr.more = more; }, 'ещё...', one);
+    }
+    function blanks(key, n) { var a = []; for (var k = 0; k < n; k++) a.push(el('div', { class: 'dr-more' }, blankCell(key, k, 't', true))); return a; }
     function sub(heads, rows) {
       var t = el('table', { class: 'dr-sub' });
       var head = el('tr', {});
@@ -922,13 +936,16 @@ import Base from '../../layouts/Base.astro';
       return t;
     }
     var plan = [], budget = [], risks = [], inds = [], sus = [];
-    var total = el('b', { text: '' });
-    function count_() { total.textContent = money(list.reduce(function (s, i) { return s + sum(data.causes[i].acts); }, 0)); }
+    var total = el('b', { text: '' }), riskSeen = [];
+    function count_() {
+      var extra = (more.budget || []).reduce(function (s, r) { return s + sum([{ cost: r.cost }]); }, 0);
+      total.textContent = money(list.reduce(function (s, i) { return s + sum(data.causes[i].acts); }, 0) + extra);
+    }
     list.forEach(function (i, n) {
       var c = data.causes[i];
       var head = (n + 1) + '. Задача: ' + (c.goal || '[не записана]');
       plan.push(head);
-      c.acts.filter(function (a) { return has(a.what); }).forEach(function (a, j) {
+      c.acts.filter(function (a) { return real(a.what); }).forEach(function (a, j) {
         var num = (n + 1) + '.' + (j + 1) + '. ';
         plan.push([num + a.what, own(a, 'when', 'срок', true), own(a, 'who', 'кто отвечает', true)]);
         var cost = f(a.cost, function (v) { a.cost = v; count_(); }, 'сумма', true);
@@ -939,15 +956,16 @@ import Base from '../../layouts/Base.astro';
           if (edit) { cost.firstChild.value = a.cost; cost.lastChild.textContent = a.cost; }
           count_();
         }
-        budget.push([a.what,
+        if (sum([a]) > 0 || real(a.price) || real(a.qty)) budget.push([a.what,
           f(a.price, function (v) { a.price = v; calc(); }, 'цена', true),
           f(a.qty, function (v) { a.qty = v; calc(); }, 'сколько', true), cost]);
-        if (has(a.risk)) {
+        if (real(a.risk) && riskSeen.indexOf(a.risk.trim().toLowerCase()) < 0) {
+          riskSeen.push(a.risk.trim().toLowerCase());
           var cut = a.risk.indexOf(':'), name = cut > 0 ? a.risk.slice(0, cut) : a.risk, how = cut > 0 ? a.risk.slice(cut + 1).trim() : '';
           var prob = el('span', { text: a.prob || '[оцените]' });
           if (edit) {
             var sel = el('select', { 'aria-label': 'Вероятность' });
-            ['', 'Низкая', 'Средняя', 'Высокая'].forEach(function (v) { sel.appendChild(el('option', { value: v, text: v || 'выберите' })); });
+            ['', 'Низкая', 'Средняя', 'Высокая'].forEach(function (v) { sel.appendChild(el('option', { value: v, text: v || 'оценка' })); });
             sel.value = a.prob || '';
             var pv = el('span', { class: 'dr-pv', text: a.prob || '' });
             sel.addEventListener('change', function () { a.prob = sel.value; pv.textContent = sel.value; save(); });
@@ -955,8 +973,19 @@ import Base from '../../layouts/Base.astro';
           }
           risks.push([name, prob, f(a.fix || how, function (v) { a.fix = v; }, 'что сделаете, чтобы снизить риск')]);
         }
-        inds.push(a.ind); sus.push(a.sus);
+        if (real(a.ind)) inds.push(a.ind);
+        if (real(a.sus)) sus.push(a.sus);
       });
+      [0, 1].forEach(function (k) {
+        var key = 'plan' + i;
+        plan.push([blankCell(key, k, 'a', true), blankCell(key, k, 'when', true), blankCell(key, k, 'who', true)]);
+      });
+    });
+    [0, 1, 2].forEach(function (k) {
+      var row = ['a', 'price', 'qty', 'cost'].map(function (fld) { return blankCell('budget', k, fld, true); });
+      if (edit) row[3].firstChild.addEventListener('input', function () { count_(); });
+      budget.push(row);
+      risks.push([blankCell('risk', k, 'a', true), blankCell('risk', k, 'prob', true), blankCell('risk', k, 'fix', true)]);
     });
     count_();
     budget.push([el('b', { text: 'Итого' }), '', '', total]);
@@ -964,22 +993,23 @@ import Base from '../../layouts/Base.astro';
     var causes = uniq(causeTexts()), effects = uniq(data.effects);
     var ind = el('ul', {});
     uniq(inds).forEach(function (t) { ind.appendChild(el('li', { text: t })); });
+    var susText = uniq(sus).map(dot).join(' ');
 
     var rows = [
       ['Название заявителя', [own(dr, 'org', 'ваша организация или имя')]],
       ['Название проекта', [own(dr, 'title', 'короткое название проекта')]],
       ['География', [own(dr, 'geo', 'село, город, район')]],
       ['Опишите проблему', [p(dot(data.problem)), causes.length ? p('Основные причины: ' + causes.join('; ') + '.') : null,
-        effects.length ? p('Последствия: ' + effects.join('; ') + '.') : null, own(dr, 'facts', 'цифры о проблеме: сколько людей, какой процент, с чем сравнить')]],
-      ['Цель и задачи проекта', [p('Цель: ' + dot(data.main))].concat(list.map(function (i, n) { return p('Задача ' + (n + 1) + '. ' + dot(data.causes[i].goal)); }))],
-      ['Ожидаемые результаты', list.map(function (i) { return p(dot(data.results[i])); }).concat([own(dr, 'res', 'сколько людей и что изменится в цифрах')])],
+        effects.length ? p('Последствия: ' + effects.join('; ') + '.') : null, own(dr, 'facts', 'цифры о проблеме: сколько людей, какой процент, с чем сравнить')].concat(blanks('problem', 2))],
+      ['Цель и задачи проекта', [p('Цель: ' + dot(data.main))].concat(list.map(function (i, n) { return p('Задача ' + (n + 1) + '. ' + dot(data.causes[i].goal)); })).concat(blanks('goal', 2))],
+      ['Ожидаемые результаты', list.map(function (i) { return p(dot(data.results[i])); }).concat([own(dr, 'res', 'сколько людей и что изменится в цифрах')], blanks('res', 2))],
       ['План действий', [sub(['Действия', 'Сроки', 'Ответственный'], plan)]],
       ['Как вы будете мониторить', [p('Мониторинг будет вестись по плану и ключевым индикаторам:'), ind,
-        own(dr, 'mon', 'кто проверяет, как часто и чем подтверждает: отчёты, списки, фото')]],
+        own(dr, 'mon', 'кто проверяет, как часто и чем подтверждает: отчёты, списки, фото')].concat(blanks('mon', 2))],
       ['Бюджет', [sub(['Статья', 'Цена', 'Кол-во', 'Стоимость'], budget)]],
-      ['Какие есть риски', [risks.length ? sub(['Риски', 'Вероятность', 'Действия по снижению'], risks) : p('[допишите риски]')]],
-      ['Как вы обеспечите устойчивость', [p(uniq(sus).map(dot).join(' ')), own(dr, 'sus', 'что продолжит работать после финансирования и на какие деньги')]],
-      ['Рекомендации', [own(dr, 'rec', 'кто поддерживает проект: имя, должность, контакт')]],
+      ['Какие есть риски', [sub(['Риски', 'Вероятность', 'Действия по снижению'], risks)]],
+      ['Как вы обеспечите устойчивость', [susText ? p(susText) : null, own(dr, 'sus', 'что продолжит работать после финансирования и на какие деньги')].concat(blanks('sus', 2))],
+      ['Рекомендации', [own(dr, 'rec', 'кто поддерживает проект: имя, должность, контакт')].concat(blanks('rec', 2))],
       ['Подпись и печать', [own(dr, 'sign', 'кто подписывает', true)]],
     ];
     var t = el('table', { class: 'dr' }, el('tr', {}, el('th', { text: 'Вопросы заявки' }), el('th', { text: 'Ответы' })));
