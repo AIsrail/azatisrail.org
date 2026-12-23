@@ -267,7 +267,13 @@ import Base from '../../layouts/Base.astro';
   .tz-tree.art-tree:not(.vt) .tz-crown { min-height: min(62vw, 26rem); padding: min(17vw, 6.5rem) 7% .8rem; }
   .tz-tree.art-tree:not(.vt) .tz-trunk { padding: .8rem 4%; border: 0 !important; margin: 0 auto; }
   .tz-tree.art-tree:not(.vt) .tz-roots { min-height: min(50vw, 21rem); padding: .8rem 7% min(16vw, 6rem); }
-  .tz-tree.art-tree.k3:not(.vt) .tz-crown { padding-top: min(36vw, 15.5rem); }
+  /* результат — это плод: карточка стоит напротив яблока (на картинке яблоко в точке 77% по ширине, 37% по высоте кроны) */
+  .tz-tree.art-tree.k3:not(.vt) .tz-crown { position: relative; padding: 0; min-height: 0; aspect-ratio: 4 / 3; }
+  .tz-tree.art-tree.k3:not(.vt) .tz-crown > .tz-in { position: absolute; left: 15%; width: 55%; max-width: none; margin: 0; top: 37%; transform: translateY(-50%); }
+  .tz-tree.art-tree.k3:not(.vt) .tz-crown > .tz-in > h3 { position: absolute; bottom: 100%; left: 0; right: 0; margin: 0 0 .35rem; }
+  .tz-tree.art-tree.k3:not(.vt) .tz-crown > .tz-in > .tz-card { margin: 0; }
+  .tz-tree.art-tree.k3:not(.vt) .tz-crown > .tz-next { position: absolute; bottom: 2%; left: 2%; right: 2%; }
+  @media (max-width: 639px) { .tz-next .tr-btn.tz-done { font-size: .82rem; padding: .55rem .9rem; line-height: 1.25; } .tz-next .tz-ctl { margin: 0; } }
   .tr-tree.night.wide .tz-tree.art-tree .tz-trunk { max-width: none; width: 100%; box-sizing: border-box; padding-left: 1%; padding-right: 1%; }
   .tr-tree.night .ag-head { color: #FFE7A8; }
   .art-tree h3 { color: #FFF0C4 !important; text-shadow: 0 0 10px #000, 0 0 4px #000; }
@@ -285,6 +291,8 @@ import Base from '../../layouts/Base.astro';
   .vt.art-tree .vt-arrows i::before { border-bottom-color: #FF8A65; }
   @media print {
     .art-bg { display: none; }
+    .tz-tree.art-tree.k3:not(.vt) .tz-crown { aspect-ratio: auto; }
+    .tz-tree.art-tree.k3:not(.vt) .tz-crown > .tz-in, .tz-tree.art-tree.k3:not(.vt) .tz-crown > .tz-in > h3 { position: static; transform: none; width: auto; }
     .tr-tree.night, .tr-tree.night.wide, .tz-tree.art-tree { background: #fff; border-color: #999; box-shadow: none; width: auto; margin: 0 0 1rem; transform: none; min-height: 0; }
     .tr-tree.night h2, .art-tree h3, .art-tree .tz-note { color: #111 !important; text-shadow: none; }
     .art-tree .tz-key, .vt.art-tree .vt-card, .vt.art-tree .vt-trunk, .art-tree .ag-text, .art-tree .ag-head, .art-tree .rl-card, .art-tree .ag-num { background: #fff !important; color: #111 !important; box-shadow: none; border-color: #666; }
@@ -558,7 +566,7 @@ import Base from '../../layouts/Base.astro';
       if (m.length) { document.getElementById('need').textContent = 'Осталось: ' + m.join(', ') + '.'; return; }
       coinRain(); act();
     } });
-    return el('div', {}, el('div', { class: 'tz-ctl' }, b), el('p', { class: 'tz-msg', id: 'need', role: 'alert' }));
+    return el('div', { class: 'tz-next' }, el('div', { class: 'tz-ctl' }, b), el('p', { class: 'tz-msg', id: 'need', role: 'alert' }));
   }
   function refreshDone() {
     var b = document.getElementById('done');
@@ -786,7 +794,7 @@ import Base from '../../layouts/Base.astro';
     });
     var trunk = zone('trunk', 'open', 'Ствол: план по шагам, снизу вверх', '', [plus, actGrid(c, true), el('p', { class: 'tz-note', id: 'budget' }), more]);
     var crown = zone('crown', 'open', 'Ветви: результат (шаг 8)', '', [el('div', { class: 'tz-card tz-key', text: data.results[i] || 'Результат не заполнен, вернитесь на шаг 2' })]);
-    crown.querySelector('.tz-in').appendChild(cur < list.length - 1
+    crown.appendChild(cur < list.length - 1
       ? doneBtn('Дальше: следующее дерево действий →', function () { cur++; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); })
       : doneBtn('Дальше: мои деревья →', function () { go(3); }));
     var t = tree(3, crown, trunk, roots);
