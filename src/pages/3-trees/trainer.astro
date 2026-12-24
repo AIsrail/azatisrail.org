@@ -133,6 +133,22 @@ import Base from '../../layouts/Base.astro';
   .tr-rain i { position: absolute; top: -40px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #FFF6D2, #F0CB6B 45%, #B7862A); box-shadow: 0 0 12px rgba(233,196,106,.8); animation: fall 2s cubic-bezier(.4,.1,.8,1) both; }
   @keyframes fall { to { transform: translateY(110vh) rotateY(900deg); opacity: .2; } }
   @media (prefers-reduced-motion: reduce) { .tr-rain { display: none; } .tr h1 em { animation: none; } }
+  .tr-views { display: flex; gap: .4rem; justify-content: center; margin: 0 0 1rem; }
+  .tr-views button { flex: 1; max-width: 16rem; font: inherit; font-size: .9rem; font-weight: 700; padding: .65rem .8rem; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--ink-muted); cursor: pointer; }
+  .tr-views button[aria-pressed="true"] { border-color: var(--gold-2); background: rgba(233,196,106,.14); color: var(--gold-2); }
+  @media screen { .v-hide { display: none !important; } }
+  .tz-how summary { cursor: pointer; font-weight: 700; }
+  .tz-how[open] summary { margin-bottom: .6rem; }
+  .tr-file { text-align: center; }
+  .dr-link { margin: .35rem 0 0; font-size: .8rem; color: var(--ink-muted); }
+  .dr-link a { color: var(--accent); }
+  .tr-next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+  .tr-next a { display: block; border: 1px solid var(--border); border-radius: 14px; padding: .75rem .9rem; text-decoration: none; color: var(--ink); }
+  .tr-next a:hover { border-color: var(--gold-2); }
+  .tr-next b { display: block; color: var(--gold-2); }
+  .tr-next span { font-size: .86rem; color: var(--ink-muted); }
+  @media (min-width: 640px) { .tr-next ul { grid-template-columns: 1fr 1fr; } }
+  @media print { .tr-views, .tr-file, .tr-next, .dr-link { display: none !important; } }
   @media print {
     :root { --bg: #fff; --bg-card: #fff; --ink: #111; --ink-muted: #444; --accent: #14603C; --border: #ccc; --gold-2: #6B4A0C; --glass: none; color-scheme: light; }
     body, body::before { background: #fff !important; }
@@ -386,13 +402,13 @@ import Base from '../../layouts/Base.astro';
       <li>Нажмите «Поделиться» (квадрат со стрелкой вверх).</li>
       <li>Выберите «На экран „Домой“» и нажмите «Добавить».</li>
     </ol>
-    <p class="tr-muted">Открыли ссылку из WhatsApp или Instagram? Сначала перейдите в обычный браузер. На iPhone сначала поставьте значок и заполняйте уже в нём: записи из Safari туда сами не переходят.</p>
+    <p class="tr-muted">Открыли ссылку из WhatsApp или Instagram? Сначала перейдите в обычный браузер. На iPhone сначала поставьте значок и заполняйте уже в нём: записи из Safari туда сами не переходят (перенесите их файлом: «Сохранить проект», потом «Открыть проект»).</p>
     <h3>Это безопасно?</h3>
     <ul>
       <li>Это ярлык нашего сайта. Файл APK на телефон не скачивается.</li>
       <li>Доступ к контактам, камере, фото и сообщениям он не запрашивает.</li>
       <li>Регистрация и пароль не нужны.</li>
-      <li>Удаляется как обычный значок. Перед удалением сохраните свои деревья файлом.</li>
+      <li>Удаляется как обычный значок. Перед удалением нажмите «Сохранить проект»: файл потом можно открыть снова.</li>
     </ul>
   </details>
 </div>
@@ -404,6 +420,7 @@ import Base from '../../layouts/Base.astro';
   var tabs = document.getElementById('tabs');
   var STEPS = ['1. Проблема', '2. Цели', '3. Действия', '4. Мои деревья'];
   var step = 0, cur = 0, msg = '', view = false;
+  var howOpen = window.innerWidth >= 640, part = 'trees', fileMsg = '';
   var MIN = 2, MAX = 10, MAXPICK = 4, MINSTEPS = 5, MAXSTEPS = 20;
   // Порядок из руководства: шаги 9–13 дерева действий
   var COLS = [
@@ -700,8 +717,11 @@ import Base from '../../layouts/Base.astro';
   }
   function showView() { view = true; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); }
   function grid(items) { var g = el('div', { class: 'tz-grid' }); items.forEach(function (n) { g.appendChild(n); }); return g; }
-  function howto(lines) {
-    var c = el('div', { class: 'tr-card tz-how' }, el('h3', { text: 'Как заполнять' }));
+  function howto(lines, fold) {
+    var c = fold ? el('details', { class: 'tr-card tz-how' }, el('summary', { text: 'Как заполнять' }))
+      : el('div', { class: 'tr-card tz-how' }, el('h3', { text: 'Как заполнять' }));
+    if (fold && howOpen) c.open = true;
+    if (fold) c.addEventListener('toggle', function () { howOpen = c.open; });
     var ol = el('ol', {});
     lines.forEach(function (t) { ol.appendChild(el('li', { text: t })); });
     c.appendChild(ol);
@@ -988,7 +1008,7 @@ import Base from '../../layouts/Base.astro';
       'Начните с нижней ячейки действий. Заполнили, и открывается следующая выше: как будто лезете за яблоком.',
       'Нужно не меньше 5 шагов. Кнопка «+» добавит ещё, всего до 20.',
       'Когда действия готовы, по очереди открываются столбцы: индикаторы, расходы, риски, устойчивость. На телефоне каждый столбец это отдельная карточка, листайте их справа налево.',
-    ]);
+    ], true);
     var list = picked();
     var out = [how, chooser()];
     if (!list.length) return out;
@@ -1181,8 +1201,11 @@ import Base from '../../layouts/Base.astro';
     uniq(inds).forEach(function (t) { ind.appendChild(el('li', { text: t })); });
     var susText = uniq(sus).map(dot).join(' ');
 
+    function hint(text, name, url, note) {
+      return edit ? el('p', { class: 'dr-link' }, document.createTextNode(text), outLink(url, name, name), document.createTextNode(note || '')) : null;
+    }
     var rows = [
-      ['Название заявителя', [own(dr, 'org', 'ваша организация или имя')]],
+      ['Название заявителя', [own(dr, 'org', 'ваша организация или имя'), hint('Резюме команды одной ссылкой: ', 'resumelink.cc', 'https://resumelink.cc/')]],
       ['Название проекта', [own(dr, 'title', 'короткое название проекта')]],
       ['География', [own(dr, 'geo', 'село, город, район')]],
       ['Опишите проблему', [p(dot(data.problem)), causes.length ? p('Основные причины: ' + causes.join('; ') + '.') : null,
@@ -1192,7 +1215,7 @@ import Base from '../../layouts/Base.astro';
       ['План действий', [sub(['Действия', 'Сроки', 'Ответственный'], plan)]],
       ['Как вы будете мониторить', [p('Мониторинг будет вестись по плану и ключевым индикаторам:'), ind,
         own(dr, 'mon', 'кто проверяет, как часто и чем подтверждает: отчёты, списки, фото')].concat(blanks('mon', 2))],
-      ['Бюджет', [sub(['Статья', 'Цена', 'Кол-во', 'Стоимость'], budget)]],
+      ['Бюджет', [sub(['Статья', 'Цена', 'Кол-во', 'Стоимость'], budget), hint('Калькуляторы для расчётов: ', 'ratekit.org', 'https://ratekit.org/', ' (на английском)')]],
       ['Какие есть риски', [sub(['Риски', 'Вероятность', 'Действия по снижению'], risks)]],
       ['Как вы обеспечите устойчивость', [susText ? p(susText) : null, own(dr, 'sus', 'что продолжит работать после финансирования и на какие деньги')].concat(blanks('sus', 2))],
       ['Рекомендации', [own(dr, 'rec', 'кто поддерживает проект: имя, должность, контакт')].concat(blanks('rec', 2))],
@@ -1252,6 +1275,7 @@ import Base from '../../layouts/Base.astro';
       h('p', 'Расходы по задаче: ' + money(sum(c.acts)));
     });
     h('p', 'Методология «3 Дерева»®, Азат Исраилов, azatisrail.org/3-trees/');
+    h('p', 'Открытые гранты и инвесторы под ваш проект: fundan.cc');
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>3 Дерева</title><style>body{font-family:Calibri,Arial,sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4pt;vertical-align:top;text-align:left}td p{margin:0 0 4pt}.dr>tr>th,.dr>tbody>tr>th{width:24%;color:#0B6E5A}</style></head><body>' + w.innerHTML + '</body></html>';
   }
   function download() {
@@ -1260,6 +1284,89 @@ import Base from '../../layouts/Base.astro';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     track('3trees_download');
+  }
+
+  function outLink(url, name, text) {
+    return el('a', { href: url, target: '_blank', rel: 'noopener', text: text, onclick: function () { track('3trees_link_' + name.replace(/[^a-z0-9]+/gi, '_')); } });
+  }
+  function saveProject() {
+    var name = String(data.draft.title || data.problem || '').trim().replace(/[\\/:*?"<>|\s]+/g, ' ').slice(0, 40).trim();
+    var url = URL.createObjectURL(new Blob([JSON.stringify({ app: KEY, data: data }, null, 1)], { type: 'application/json' }));
+    var a = el('a', { href: url, download: '3 дерева' + (name ? ' - ' + name : '') + '.json' });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    track('3trees_save');
+  }
+  // из чужого файла берём только знакомые поля и только текст
+  function clean(src) {
+    function str(v) { return typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 2000) : ''; }
+    function arr(v, max) { return Array.isArray(v) ? v.slice(0, max) : []; }
+    function obj(v) { return v && typeof v === 'object' ? v : {}; }
+    function num(v) { v = parseInt(v, 10); return v > 0 && v < 100 ? v : 1; }
+    var d = blank(), picks = 0;
+    d.problem = str(src.problem); d.main = str(src.main);
+    d.effects = arr(src.effects, MAX).map(str); d.results = arr(src.results, MAX).map(str);
+    d.open = num(src.open); d.gopen = num(src.gopen);
+    d.causes = arr(src.causes, MAX).map(function (c) {
+      c = obj(c);
+      var n = newCause();
+      n.c = str(c.c); n.goal = str(c.goal); n.pick = !!c.pick && picks++ < MAXPICK;
+      if (c.phase) n.phase = num(c.phase);
+      n.acts = arr(c.acts, MAXSTEPS).map(function (a) { a = obj(a); var b = newAct(); for (var k in b) b[k] = str(a[k]); return b; });
+      return n;
+    });
+    var dr = obj(src.draft);
+    Object.keys(dr).forEach(function (k) { if (k !== 'more' && k !== '__proto__') d.draft[k] = str(dr[k]); });
+    var more = obj(dr.more);
+    d.draft.more = {};
+    Object.keys(more).forEach(function (k) {
+      if (!/^[a-z]+\d*$/.test(k)) return;
+      d.draft.more[k] = arr(more[k], 10).map(function (r) { r = obj(r); var o = {}; ['t', 'a', 'when', 'who', 'price', 'qty', 'cost', 'prob', 'fix'].forEach(function (f) { if (r[f]) o[f] = str(r[f]); }); return o; });
+    });
+    return normalize(d);
+  }
+  function openProject(file) {
+    var reader = new FileReader();
+    function fail() { fileMsg = 'Это не файл проекта. Нужен файл «3 дерева ….json», который дала кнопка «Сохранить проект».'; render(); }
+    reader.onload = function () {
+      var next;
+      try {
+        var f = JSON.parse(String(reader.result).replace(/^\ufeff/, ''));
+        if (f.app !== KEY || !f.data || !Array.isArray(f.data.causes)) return fail();
+        next = clean(f.data);
+      } catch (e) { return fail(); }
+      if (JSON.stringify(data) !== JSON.stringify(blank()) && !confirm('Заменить текущие записи проектом из файла? Если они нужны, сначала сохраните их.')) return;
+      data = next; aiAnswer = ''; part = 'trees'; save();
+      fileMsg = 'Проект открыт из файла.';
+      go(step);
+    };
+    reader.onerror = fail;
+    reader.readAsText(file);
+  }
+  function fileCard() {
+    var pick = el('input', { type: 'file', accept: '.json,application/json', hidden: '', 'aria-label': 'Файл проекта' });
+    pick.addEventListener('change', function () { if (pick.files[0]) openProject(pick.files[0]); pick.value = ''; });
+    var empty = JSON.stringify(data) === JSON.stringify(blank());
+    return el('div', { class: 'tr-card tr-file' },
+      el('p', { class: 'tr-muted', role: 'status', text: fileMsg || 'Проект файлом: сохраните, чтобы продолжить на другом телефоне или компьютере и вести несколько проектов.' }),
+      el('div', { class: 'tr-actions' },
+        empty ? null : el('button', { type: 'button', class: 'tr-btn', text: 'Сохранить проект', onclick: saveProject }),
+        el('button', { type: 'button', class: 'tr-btn', text: 'Открыть проект', onclick: function () { pick.click(); } })),
+      pick);
+  }
+  function nextCard() {
+    var ul = el('ul', {});
+    [['https://fundan.cc/', 'fundan', 'Найдите грант под этот проект', 'fundan.cc: открытые гранты, инвесторы и программы'],
+     ['https://fundan.cc/workspace', 'workspace', 'Доведите черновик до заявки', 'Рабочее пространство Fundan, 14 дней бесплатно'],
+     ['https://connect4.pro/', 'connect4', 'Следите за новыми возможностями', 'connect4.pro: гранты, тренинги, новости'],
+     ['/book/', 'book', 'Разберите методологию подробно', 'Книга «Как привлечь денежный грант»'],
+     ['https://azatisrail.cc/', 'apps', 'Приложения для малого бизнеса', 'azatisrail.cc: тетрадь долгов, налог ИП, бланки']]
+      .forEach(function (x) {
+        var a = outLink(x[0], x[1], '');
+        a.appendChild(el('b', { text: x[2] })); a.appendChild(el('span', { text: x[3] }));
+        ul.appendChild(el('li', {}, a));
+      });
+    return el('div', { class: 'tr-card tr-next' }, el('h3', { text: 'Что дальше' }), ul);
   }
 
   function stepResult() {
@@ -1280,16 +1387,31 @@ import Base from '../../layouts/Base.astro';
     var act = el('div', { class: 'tr-actions' },
       el('button', { type: 'button', class: 'tr-btn main', text: 'Скачать черновик для Word', onclick: download }),
       el('button', { type: 'button', class: 'tr-btn', text: 'Печать или PDF', onclick: function () { track('3trees_print'); window.print(); } }),
-      el('button', { type: 'button', class: 'tr-btn', text: 'Очистить всё', onclick: function () {
-        if (!confirm('Стереть все записи в тренажёре?')) return;
-        data = blank(); aiAnswer = ''; save(); go(0);
-      } }));
+      el('button', { type: 'button', class: 'tr-btn', text: 'Сохранить проект', onclick: saveProject }));
+    var clear = el('div', { class: 'tr-actions' }, el('button', { type: 'button', class: 'tr-btn', text: 'Очистить всё', onclick: function () {
+      if (!confirm('Стереть все записи в тренажёре?')) return;
+      data = blank(); aiAnswer = ''; part = 'trees'; save(); go(0);
+    } }));
     var sheet = el('div', { class: 'tr-card dr-card' },
       el('h2', { text: 'Черновик вашего проекта' }),
       el('p', { class: 'tr-muted', text: 'Всё из деревьев уже подставлено. Пустые поля допишите здесь или в Word.' }),
       draft(true));
-    var jump = el('div', { class: 'tr-actions' }, el('button', { type: 'button', class: 'tr-btn main', text: 'К черновику проекта ↓', onclick: function () { sheet.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }));
-    return [stats, box, jump].concat(buildTrees(), [sheet, act]);
+    var trees = el('div', {});
+    buildTrees().forEach(function (n) { trees.appendChild(n); });
+    var views = el('div', { class: 'tr-views' });
+    var btns = [['trees', 'Деревья', trees], ['draft', 'Черновик заявки', sheet]].map(function (x) {
+      var b = el('button', { type: 'button', text: x[1], onclick: function () { part = x[0]; show(); } });
+      views.appendChild(b);
+      return [x[0], b, x[2]];
+    });
+    function show() {
+      btns.forEach(function (x) {
+        x[1].setAttribute('aria-pressed', String(x[0] === part));
+        x[2].classList.toggle('v-hide', x[0] !== part);
+      });
+    }
+    show();
+    return [stats, box, act, views, trees, sheet, nextCard(), clear];
   }
 
   // пример из руководства: молодёжь села Ак-Жол
@@ -1322,7 +1444,7 @@ import Base from '../../layouts/Base.astro';
   }
 
   function track(name) { if (window.gtag) window.gtag('event', name); }
-  function go(n) { step = n; msg = ''; cur = 0; view = false; render(); track('3trees_step_' + (n + 1)); tabs.scrollIntoView({ block: 'start' }); }
+  function go(n) { if (n !== step) fileMsg = ''; step = n; msg = ''; cur = 0; view = false; render(); track('3trees_step_' + (n + 1)); tabs.scrollIntoView({ block: 'start' }); }
 
   function render() {
     tabs.textContent = '';
@@ -1338,6 +1460,7 @@ import Base from '../../layouts/Base.astro';
     if (step === 0 && isEmpty) app.appendChild(el('div', { class: 'tr-actions' }, el('button', { type: 'button', class: 'tr-btn', text: 'Показать пример из книги', onclick: example })));
     (view && step < 2 ? resultView(step + 1) : [stepProblem, stepGoals, stepActions, stepResult][step]()).forEach(function (n) { app.appendChild(n); });
     app.appendChild(aiBlock());
+    app.appendChild(fileCard());
     if (step) app.appendChild(el('div', { class: 'tr-nav' }, el('button', { type: 'button', class: 'tr-btn', text: '← Назад', onclick: function () { go(step - 1); } })));
     meter();
   }
