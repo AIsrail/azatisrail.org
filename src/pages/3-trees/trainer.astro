@@ -387,7 +387,7 @@ import Base from '../../layouts/Base.astro';
   var tabs = document.getElementById('tabs');
   var STEPS = ['1. Проблема', '2. Цели', '3. Действия', '4. Мои деревья'];
   var step = 0, cur = 0, msg = '', view = false;
-  var MIN = 2, MAX = 5, MAXPICK = 4, MINSTEPS = 5, MAXSTEPS = 20;
+  var MIN = 2, MAX = 10, MAXPICK = 4, MINSTEPS = 5, MAXSTEPS = 20;
   // Порядок из руководства: шаги 9–13 дерева действий
   var COLS = [
     { k: 'what', t: 'Шаг', hint: 'Что сделать' },
@@ -614,7 +614,7 @@ import Base from '../../layouts/Base.astro';
   function stepProblem() {
     var how = howto([
       'Ствол: одна ключевая проблема.',
-      'Корни: причины, от 2 до 5. Пишите простыми словами с «нет»: «нет знаний по бизнесу».',
+      'Корни: причины, от 2 до 10. Пишите простыми словами с «нет»: «нет знаний по бизнесу».',
       'Ветви: напротив каждой причины своё последствие.',
       'Жёлтая рамка показывает, что заполнять сейчас. Когда всё заполнено, в ветвях загорается «Дальше».',
     ]);
@@ -622,7 +622,7 @@ import Base from '../../layouts/Base.astro';
       el('div', { class: 'tz-card' }, area('', data, 'problem', 'Например: безработная молодёжь в нашем селе')),
       nextBtn('open', 1, 'Открыть корни ↓', function () { return has(data.problem); }, 'Сначала запишите проблему в стволе.'),
     ]);
-    var rz = zone('roots', stateOf('open', 2), 'Корни: причины', data.open < 2 ? 'Откроются после ствола' : 'Спрашивайте «почему?». От 2 до 5 причин.', [
+    var rz = zone('roots', stateOf('open', 2), 'Корни: причины', data.open < 2 ? 'Откроются после ствола' : 'Спрашивайте «почему?». От 2 до 10 причин.', [
       grid(data.causes.map(function (cause, i) {
         var row = el('div', { class: 'tr-row' }, area('Причина ' + (i + 1), cause, 'c', 'Нет …'));
         row.firstChild.style.flex = '1';
