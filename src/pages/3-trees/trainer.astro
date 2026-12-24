@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 ---
 <Base
   title="Тренажёр «3 Дерева»: постройте деревья своего проекта"
-  description="Заполните дерево проблем, дерево целей и дерево действий своего проекта по методологии Азата Исраилова. Бесплатно, записи остаются в вашем телефоне."
+  description="Заполните дерево проблем, дерево целей и дерево действий своего проекта по методологии Азата Исраилова. Бесплатно, с подсказками и проверкой."
 >
 <Fragment slot="head">
   <link rel="manifest" href="/3-trees/app.webmanifest" />
@@ -349,6 +349,8 @@ import Base from '../../layouts/Base.astro';
   .tr-ai { text-align: center; margin-top: 1.2rem; }
   .tr-ai textarea { margin-top: .7rem; font-size: .8rem; }
   .tr-ai a { color: var(--accent); }
+  .tr-answer { white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: .92rem; line-height: 1.55; }
+  .tr-answer:empty { display: none; }
   @media print { .tq, .tq-box, .tz-tip, .tr-ai { display: none !important; } }
 </style>
 
@@ -356,7 +358,7 @@ import Base from '../../layouts/Base.astro';
   <a class="back" href="/3-trees/">← О методологии и схема</a>
   <div><span class="tr-kicker">Проектная мастерская</span></div>
   <h1>Тренажёр <em>«3 Дерева»</em></h1>
-  <p class="tr-intro">Идите по четырём шагам и заполняйте деревья своего проекта. Записи сохраняются сами и остаются в вашем телефоне или компьютере: на сайт они не отправляются.</p>
+  <p class="tr-intro">Идите по четырём шагам и заполняйте деревья своего проекта. Записи сохраняются сами и остаются в вашем телефоне или компьютере. На сервер тексты уходят только тогда, когда вы сами просите ИИ их проверить.</p>
   <div class="tr-meter">
     <div><span>Проект заполнен</span><b id="pct">0%</b></div>
     <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true">
@@ -557,12 +559,13 @@ import Base from '../../layouts/Base.astro';
     run();
   }
 
-  // текст деревьев с заданием для ИИ-чата: без имён и полей черновика
-  function aiText() {
-    var o = ['Ты эксперт по грантовым проектам. Проверь мой проект по методологии «3 Дерева» Азата Исраилова.',
+  // задание для своего ИИ-чата; у помощника на сайте то же задание лежит на сервере (check.ts)
+  var AI_TASK = ['Ты эксперт по грантовым проектам. Проверь мой проект по методологии «3 Дерева» Азата Исраилова.',
       'Правила: одна проблема; причины в минусе и не повторяют проблему; напротив каждой причины своё последствие; цель, задачи и результаты это те же проблема, причины и последствия в плюсе; для проекта берут 2–4 задачи; у каждой своё дерево действий: не меньше 5 шагов, у каждого индикатор, расходы, риск и устойчивость.',
-      'Ответь простыми словами: что хорошо; где нарушена логика (назови номер); как переписать; чего не хватает. Цифры и факты за меня не придумывай. Пустые места это то, что я ещё не заполнил.',
-      '', 'ДЕРЕВО ПРОБЛЕМ', 'Проблема: ' + (data.problem || '')];
+      'Ответь простыми словами: что хорошо; где нарушена логика (назови номер); как переписать; чего не хватает. Цифры и факты за меня не придумывай. Пустые места это то, что я ещё не заполнил.'];
+  // текст деревьев: без имён и полей черновика
+  function aiData() {
+    var o = ['ДЕРЕВО ПРОБЛЕМ', 'Проблема: ' + (data.problem || '')];
     data.causes.forEach(function (c, i) { o.push((i + 1) + '. Причина: ' + c.c + ' → последствие: ' + data.effects[i]); });
     o.push('', 'ДЕРЕВО ЦЕЛЕЙ', 'Цель: ' + (data.main || ''));
     data.causes.forEach(function (c, i) { o.push((i + 1) + '. Задача: ' + c.goal + ' → результат: ' + data.results[i]); });
@@ -575,12 +578,25 @@ import Base from '../../layouts/Base.astro';
     });
     return o.join('\n');
   }
+  var aiAnswer = '';
   function aiBlock() {
     var out = el('div', {});
-    var note = el('p', { class: 'tr-muted', role: 'status', text: 'Кнопка копирует ваши деревья вместе с заданием. Вставьте их в свой ИИ-чат, и он проверит по методологии.' });
-    var btn = el('button', { type: 'button', class: 'tr-btn', text: 'Проверить с ИИ', onclick: function () {
+    var note = el('p', { class: 'tr-muted', role: 'status', text: '«Проверить здесь»: тексты деревьев уходят на сервер ИИ (Cloudflare) и не сохраняются на сайте. Не пишите личные данные. ИИ может ошибаться. Можно скопировать деревья и проверить в своём ИИ-чате.' });
+    var answer = el('div', { class: 'tr-answer', 'aria-live': 'polite', text: aiAnswer });
+    var ask = el('button', { type: 'button', class: 'tr-btn main', text: 'Проверить здесь', onclick: function () {
       if (!has(data.problem)) { note.textContent = 'Сначала запишите проблему.'; return; }
-      var text = aiText();
+      ask.disabled = true;
+      answer.textContent = 'Помощник читает ваши деревья, это занимает до минуты…';
+      fetch('/3-trees/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: aiData() }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) { if (r.answer) aiAnswer = r.answer; answer.textContent = r.answer || r.error; })
+        .catch(function () { answer.textContent = 'Не получилось связаться с помощником. Проверьте интернет.'; })
+        .then(function () { ask.disabled = false; });
+      track('3trees_ai_check');
+    } });
+    var btn = el('button', { type: 'button', class: 'tr-btn', text: 'Скопировать для своего ИИ', onclick: function () {
+      if (!has(data.problem)) { note.textContent = 'Сначала запишите проблему.'; return; }
+      var text = AI_TASK.concat('', aiData()).join('\n');
       function done(ok) {
         note.textContent = ok ? 'Скопировано. Откройте чат и вставьте: ' : 'Выделите текст ниже, скопируйте и вставьте в чат: ';
         [['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app'], ['Claude', 'https://claude.ai/new']].forEach(function (x, i) {
@@ -594,7 +610,7 @@ import Base from '../../layouts/Base.astro';
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
       else done(false);
     } });
-    return el('div', { class: 'tr-card tr-ai' }, note, btn, out);
+    return el('div', { class: 'tr-card tr-ai' }, el('h3', { text: 'Проверка с ИИ' }), note, el('div', { class: 'tr-actions' }, ask, btn), answer, out);
   }
 
   var uid = 0;
@@ -1266,7 +1282,7 @@ import Base from '../../layouts/Base.astro';
       el('button', { type: 'button', class: 'tr-btn', text: 'Печать или PDF', onclick: function () { track('3trees_print'); window.print(); } }),
       el('button', { type: 'button', class: 'tr-btn', text: 'Очистить всё', onclick: function () {
         if (!confirm('Стереть все записи в тренажёре?')) return;
-        data = blank(); save(); go(0);
+        data = blank(); aiAnswer = ''; save(); go(0);
       } }));
     var sheet = el('div', { class: 'tr-card dr-card' },
       el('h2', { text: 'Черновик вашего проекта' }),

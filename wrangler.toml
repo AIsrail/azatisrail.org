@@ -8,3 +8,12 @@ binding = "DB"
 database_name = "azatisrail-crm"
 database_id = "f21c3d42-2dca-428e-a3b4-5f1755259e82"
 migrations_dir = "migrations"
+
+# ИИ-помощник тренажёра «3 Дерева» (src/pages/3-trees/check.ts) и счётчик его дневного потолка
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "TRAINER"
+database_name = "trainer-ai"
+database_id = "863f0e97-28c3-4157-8f13-8299c27a2de4"
