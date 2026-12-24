@@ -335,6 +335,21 @@ import Base from '../../layouts/Base.astro';
     .tr .dr textarea, .tr .dr input, .tr .dr select { display: none; }
     .dr-pv { display: inline; white-space: pre-wrap; }
   }
+  /* подсказки «?», замечания проверщика, проверка с ИИ */
+  .tq { font: inherit; font-size: .8rem; font-weight: 800; line-height: 1; width: 1.45rem; height: 1.45rem; margin-left: .45rem; padding: 0; vertical-align: middle; border-radius: 50%; border: 1px solid #E9C46A; background: #241A09; color: #FFE7A8; cursor: help; letter-spacing: 0; text-shadow: none; }
+  .tq-box { position: fixed; z-index: 300; box-sizing: border-box; width: min(21rem, calc(100vw - 1.2rem)); max-height: 70vh; overflow-y: auto; padding: .8rem .95rem; border-radius: 16px; border: 1px solid #E9C46A; background: #0B1D15; color: #EDF7F1; font-size: .88rem; line-height: 1.45; text-align: left; box-shadow: 0 20px 50px -10px #000; }
+  .tq-box p { margin: 0 0 .45rem; }
+  .tq-box p:last-child { margin: 0; }
+  .tq-box .good { color: #7CF0C4; }
+  .tq-box .bad { color: #FFB4A0; }
+  .tz-tip { margin: -.5rem 0 .8rem !important; font-size: .78rem; line-height: 1.35; font-weight: 500; text-align: left; white-space: normal; color: #FFD98A; }
+  .tz-tip:empty { display: none; }
+  .ag-cell { flex-direction: column; }
+  .ag-cell .tz-tip { margin: .25rem 0 0 !important; font-size: .72rem; }
+  .tr-ai { text-align: center; margin-top: 1.2rem; }
+  .tr-ai textarea { margin-top: .7rem; font-size: .8rem; }
+  .tr-ai a { color: var(--accent); }
+  @media print { .tq, .tq-box, .tz-tip, .tr-ai { display: none !important; } }
 </style>
 
 <div class="tr">
@@ -440,8 +455,150 @@ import Base from '../../layouts/Base.astro';
     for (var i = 2; i < arguments.length; i++) if (arguments[i]) n.appendChild(arguments[i]);
     return n;
   }
+  // подсказки по методологии из книги
+  var TIPS = {
+    problem: ['Одна главная проблема. Если их несколько, выберите одну.', '✓ Безработная молодёжь в с. Ак-Жол', '✗ Нет работы, дорог и детского сада'],
+    causes: ['Почему так происходит? Пишите с «нет», «низкий», «отсутствует».', '✓ Нет знаний по бизнесу', '✗ Тренинги по бизнесу (это уже решение)', 'Причина не повторяет главную проблему.'],
+    effects: ['Что происходит из-за причины. Напротив каждой причины своё последствие.', '✓ Нет знаний по бизнесу → не могут начать дело'],
+    main: ['Та же проблема, только в плюсе.', '✓ Молодёжь в с. Ак-Жол запускает бизнес', 'Для крупных конкурсов добавьте число и срок (SMART): «содействие 50 молодым людям в запуске бизнеса за 12 месяцев».'],
+    tasks: ['Каждую причину переведите в плюс: уберите «нет».', '✓ Нет бизнес-обучения → есть бизнес-обучение', 'Пишите действием или результатом: «обучить», «открыт».', '✗ Обучение, открытие (это процесс)'],
+    results: ['Каждое последствие переведите в плюс.', '✓ Нет уверенности → есть уверенность'],
+    chooser: ['Возьмите задачи, где сходятся три вещи:', '1. На неё хватит денег донора.', '2. Команда и партнёры умеют это делать.', '3. Людям от неё больше всего пользы.', 'До 100 000 $ обычно хватает 2–3 задач.'],
+    what: ['Что сделать, по порядку, снизу вверх. Один шаг: одно действие.', '✓ Нанять тренеров', 'Пишите все шаги, даже мелкие: пропустили шаг, потеряли расходы.'],
+    ind: ['Как понять, что шаг сделан? Число и единица.', '✓ 50 чел, 5 дней, 20 планов'],
+    cost: ['Сколько денег нужно на этот шаг. Числом.', '✓ 750$', 'Шаг бесплатный: пишите 0.'],
+    risk: ['Что может пойти не по плану и как это предупредить?', '✓ Тренер не придёт: заключить договор'],
+    sus: ['Как этот шаг поможет проекту после денег донора?', '✓ Программа идёт на платные курсы'],
+  };
+  var COLTIPS = ['what', 'ind', 'cost', 'risk', 'sus'];
+  var tq = null, tqFor = null, tqPinned = false;
+  function hideTip() { if (tq) tq.remove(); tq = null; tqFor = null; tqPinned = false; }
+  function showTip(btn, key) {
+    hideTip();
+    tq = document.createElement('div');
+    tq.className = 'tq-box';
+    tq.setAttribute('role', 'tooltip');
+    TIPS[key].forEach(function (line) {
+      var p = document.createElement('p');
+      p.textContent = line;
+      if (line.charAt(0) === '✓') p.className = 'good';
+      if (line.charAt(0) === '✗') p.className = 'bad';
+      tq.appendChild(p);
+    });
+    document.body.appendChild(tq);
+    tqFor = btn;
+    var r = btn.getBoundingClientRect(), w = tq.offsetWidth, h = tq.offsetHeight;
+    tq.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tq.style.top = (r.bottom + h + 8 > window.innerHeight && r.top - h - 6 > 0 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  }
+  function tipBtn(key) {
+    var b = el('button', { type: 'button', class: 'tq', text: '?', 'aria-label': 'Подсказка' });
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (tqFor === b && tqPinned) return hideTip();
+      showTip(b, key); tqPinned = true;
+    });
+    b.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !tqPinned) showTip(b, key); });
+    b.addEventListener('pointerleave', function () { if (!tqPinned) hideTip(); });
+    return b;
+  }
+  function withTip(node, sel, key) { node.querySelector(sel).appendChild(tipBtn(key)); return node; }
+  document.addEventListener('click', function (e) { if (tq && !tq.contains(e.target)) hideTip(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+  window.addEventListener('scroll', function (e) { if (tq && !tq.contains(e.target)) hideTip(); }, true);
+
+  // проверщик: мягкие замечания, дальше идти не мешают
+  function norm(t) { return String(t || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/[.!?…]+$/, ''); }
+  var NEG = /(^|[\s«("])(нет|не|без)(?=$|[\s,.;:»)"])|отсутств|недостат|нехват|безработ/;
+  var WEAK = /мало|низк|слаб|плох|дорог|высок|бедн|недоступ|редк|стар|изнош|загрязн|отток|рост|сокращ|паден|конфликт|страх|боят|трудно|сложно/;
+  var PROCESS = /^(создание|открытие|запуск|обучение|повышение|поддержка|финансирование|организация|проведение|развитие|улучшение|строительство|обеспечение)(\s|$)/;
+  function twin(list, i, v) {
+    for (var k = 0; k < list.length; k++) if (k !== i && norm(list[k]) === norm(v)) return k + 1;
+    return 0;
+  }
+  function plus(v) {
+    if (NEG.test(norm(v))) return 'Здесь всё в плюсе: уберите «нет» и негативные слова.';
+    if (PROCESS.test(norm(v))) return 'Пишите действием или результатом: «открыть», «открыт», «обучить».';
+    return '';
+  }
+  var RULES = {
+    problem: function (v) { return NEG.test(norm(v)) || WEAK.test(norm(v)) ? '' : 'Это точно проблема? Обычно в ней есть «нет», «низкий», «плохой».'; },
+    cause: function (i) { return function (v) {
+      if (norm(v) === norm(data.problem)) return 'Причина повторяет главную проблему.';
+      var k = twin(causeTexts(), i, v);
+      if (k) return 'Такая же причина под номером ' + k + '.';
+      if (!NEG.test(norm(v)) && !WEAK.test(norm(v))) return 'Причину пишите с «нет» или «низкий»: «нет знаний по бизнесу».';
+      return v.length > 80 ? 'Напишите короче, иначе не поместится в дерево.' : '';
+    }; },
+    effect: function (i) { return function (v) {
+      if (norm(v) === norm(data.causes[i].c)) return 'Повторяет причину. Спросите: что из-за этого происходит?';
+      var k = twin(data.effects, i, v);
+      return k ? 'Такое же под номером ' + k + '. Напротив каждой причины своё.' : '';
+    }; },
+    main: function (v) { return plus(v) || (/\d/.test(v) ? '' : 'Для крупных конкурсов добавьте число и срок: «50 человек за 12 месяцев».'); },
+    goal: function (i) { return function (v) {
+      var k = twin(data.causes.map(function (c) { return c.goal; }), i, v);
+      return k ? 'Такая же задача под номером ' + k + '.' : plus(v);
+    }; },
+    result: function (v) { return NEG.test(norm(v)) ? 'Результат пишут в плюсе: уберите «нет».' : ''; },
+    what: function (v) { return /(ть|ти|чь|ться|тись)$/.test(norm(v).split(/\s+/)[0]) ? '' : 'Начните с действия: «провести», «нанять», «составить».'; },
+    ind: function (v) { return /\d/.test(v) ? '' : 'Добавьте число: «50 чел», «5 дней».'; },
+    cost: function (v) { return /\d/.test(v) ? '' : 'Напишите сумму числом. Бесплатно: 0.'; },
+    risk: function (v) { return /^(нет|нет риска|нет рисков|-|—)$/.test(norm(v)) || v.indexOf(':') > 0 ? '' : 'Добавьте после двоеточия, как предупредить: «не придут: запасной список».'; },
+    sus: function (v) { return /^(нет|-|—)$/.test(norm(v)) ? 'Подумайте: чем шаг пригодится после денег донора?' : ''; },
+  };
+  function watch(t, box, rule) {
+    var p = el('p', { class: 'tz-tip', 'aria-live': 'polite' });
+    function run() { p.textContent = t.value.trim() ? rule(t.value) : ''; }
+    t.addEventListener('change', run);
+    // пока человек печатает, новых замечаний не показываем, только убираем исправленные
+    t.addEventListener('input', function () { if (p.textContent) run(); });
+    box.appendChild(p);
+    run();
+  }
+
+  // текст деревьев с заданием для ИИ-чата: без имён и полей черновика
+  function aiText() {
+    var o = ['Ты эксперт по грантовым проектам. Проверь мой проект по методологии «3 Дерева» Азата Исраилова.',
+      'Правила: одна проблема; причины в минусе и не повторяют проблему; напротив каждой причины своё последствие; цель, задачи и результаты это те же проблема, причины и последствия в плюсе; для проекта берут 2–4 задачи; у каждой своё дерево действий: не меньше 5 шагов, у каждого индикатор, расходы, риск и устойчивость.',
+      'Ответь простыми словами: что хорошо; где нарушена логика (назови номер); как переписать; чего не хватает. Цифры и факты за меня не придумывай. Пустые места это то, что я ещё не заполнил.',
+      '', 'ДЕРЕВО ПРОБЛЕМ', 'Проблема: ' + (data.problem || '')];
+    data.causes.forEach(function (c, i) { o.push((i + 1) + '. Причина: ' + c.c + ' → последствие: ' + data.effects[i]); });
+    o.push('', 'ДЕРЕВО ЦЕЛЕЙ', 'Цель: ' + (data.main || ''));
+    data.causes.forEach(function (c, i) { o.push((i + 1) + '. Задача: ' + c.goal + ' → результат: ' + data.results[i]); });
+    picked().forEach(function (i, n) {
+      var c = data.causes[i];
+      o.push('', 'ДЕРЕВО ДЕЙСТВИЙ ' + (n + 1), 'Задача: ' + c.goal, 'Результат: ' + data.results[i]);
+      c.acts.forEach(function (a, j) {
+        if (COLS.some(function (col) { return has(a[col.k]); })) o.push((j + 1) + '. ' + COLS.map(function (col) { return col.t + ': ' + a[col.k]; }).join('; '));
+      });
+    });
+    return o.join('\n');
+  }
+  function aiBlock() {
+    var out = el('div', {});
+    var note = el('p', { class: 'tr-muted', role: 'status', text: 'Кнопка копирует ваши деревья вместе с заданием. Вставьте их в свой ИИ-чат, и он проверит по методологии.' });
+    var btn = el('button', { type: 'button', class: 'tr-btn', text: 'Проверить с ИИ', onclick: function () {
+      if (!has(data.problem)) { note.textContent = 'Сначала запишите проблему.'; return; }
+      var text = aiText();
+      function done(ok) {
+        note.textContent = ok ? 'Скопировано. Откройте чат и вставьте: ' : 'Выделите текст ниже, скопируйте и вставьте в чат: ';
+        [['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app'], ['Claude', 'https://claude.ai/new']].forEach(function (x, i) {
+          if (i) note.appendChild(document.createTextNode(', '));
+          note.appendChild(el('a', { href: x[1], target: '_blank', rel: 'noopener', text: x[0] }));
+        });
+        out.textContent = '';
+        if (!ok) { var t = el('textarea', { rows: '8', readonly: '', 'aria-label': 'Текст для ИИ' }); t.value = text; out.appendChild(t); t.select(); }
+        track('3trees_ai_copy');
+      }
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    } });
+    return el('div', { class: 'tr-card tr-ai' }, note, btn, out);
+  }
+
   var uid = 0;
-  function area(label, obj, key, hint, rows) {
+  function area(label, obj, key, hint, rows, rule) {
     var id = 'f' + (++uid);
     var t = el('textarea', { id: id, rows: rows || '2', placeholder: hint || '' });
     t.value = obj[key] || '';
@@ -450,6 +607,7 @@ import Base from '../../layouts/Base.astro';
     if (label) box.appendChild(el('label', { for: id, text: label }));
     else t.setAttribute('aria-label', hint || 'Поле');
     box.appendChild(t);
+    if (rule) watch(t, box, rule);
     return box;
   }
   function delBtn(title, hasText, remove) {
@@ -619,12 +777,12 @@ import Base from '../../layouts/Base.astro';
       'Жёлтая рамка показывает, что заполнять сейчас. Когда всё заполнено, в ветвях загорается «Дальше».',
     ]);
     var trunk = zone('trunk', stateOf('open', 1), 'Ствол: проблема', '', [
-      el('div', { class: 'tz-card' }, area('', data, 'problem', 'Например: безработная молодёжь в нашем селе')),
+      el('div', { class: 'tz-card' }, area('', data, 'problem', 'Например: безработная молодёжь в нашем селе', '', RULES.problem)),
       nextBtn('open', 1, 'Открыть корни ↓', function () { return has(data.problem); }, 'Сначала запишите проблему в стволе.'),
     ]);
     var rz = zone('roots', stateOf('open', 2), 'Корни: причины', data.open < 2 ? 'Откроются после ствола' : 'Спрашивайте «почему?». От 2 до 10 причин.', [
       grid(data.causes.map(function (cause, i) {
-        var row = el('div', { class: 'tr-row' }, area('Причина ' + (i + 1), cause, 'c', 'Нет …'));
+        var row = el('div', { class: 'tr-row' }, area('Причина ' + (i + 1), cause, 'c', 'Нет …', '', RULES.cause(i)));
         row.firstChild.style.flex = '1';
         if (data.causes.length > MIN) row.appendChild(delBtn('Удалить причину вместе с её последствием, задачей и шагами', has(cause.c) || has(cause.goal) || has(data.effects[i]), function () {
           data.causes.splice(i, 1); data.effects.splice(i, 1); data.results.splice(i, 1);
@@ -636,10 +794,11 @@ import Base from '../../layouts/Base.astro';
     ]);
     var cz = zone('crown', stateOf('open', 3), 'Ветви: последствия', data.open < 3 ? 'Откроются после корней' : 'Напротив каждой причины своё последствие.', [
       grid(data.causes.map(function (cause, i) {
-        return el('div', { class: 'tz-leaf' }, area('Из-за «' + (cause.c || 'причина ' + (i + 1)) + '»', data.effects, i, 'Что происходит'));
+        return el('div', { class: 'tz-leaf' }, area('Из-за «' + (cause.c || 'причина ' + (i + 1)) + '»', data.effects, i, 'Что происходит', '', RULES.effect(i)));
       })),
     ]);
     cz.querySelector('.tz-in').appendChild(doneBtn('Показать дерево →', function () { data.open = 4; save(); showView(); }));
+    withTip(trunk, 'h3', 'problem'); withTip(rz, 'h3', 'causes'); withTip(cz, 'h3', 'effects');
     return [how, tree(1, cz, trunk, rz)];
   }
 
@@ -651,26 +810,28 @@ import Base from '../../layouts/Base.astro';
     ]);
     var trunk = zone('trunk', stateOf('gopen', 1), 'Ствол: основная цель', '', [
       el('p', { class: 'tz-note', text: 'Проблема: ' + (data.problem || 'не заполнена') }),
-      el('div', { class: 'tz-card' }, area('', data, 'main', 'Проблема в позитиве')),
+      el('div', { class: 'tz-card' }, area('', data, 'main', 'Проблема в позитиве', '', RULES.main)),
       nextBtn('gopen', 1, 'Открыть корни ↓', function () { return has(data.main); }, 'Сначала запишите цель в стволе.'),
     ]);
     var rz = zone('roots', stateOf('gopen', 2), 'Корни: задачи', data.gopen < 2 ? 'Откроются после ствола' : '', [
       grid(data.causes.map(function (cause, i) {
-        return el('div', { class: 'tz-root' }, area('Из причины «' + (cause.c || i + 1) + '»', cause, 'goal', 'Причина в позитиве'));
+        return el('div', { class: 'tz-root' }, area('Из причины «' + (cause.c || i + 1) + '»', cause, 'goal', 'Причина в позитиве', '', RULES.goal(i)));
       })),
       nextBtn('gopen', 2, 'Открыть ветви ↑', function () { return data.causes.every(function (c) { return has(c.goal); }); }, 'Для каждой причины запишите задачу.'),
     ]);
     var cz = zone('crown', stateOf('gopen', 3), 'Ветви: результаты', data.gopen < 3 ? 'Откроются после корней' : '', [
       grid(data.causes.map(function (cause, i) {
-        return el('div', { class: 'tz-leaf' }, area('Из последствия «' + (data.effects[i] || i + 1) + '»', data.results, i, 'Последствие в позитиве'));
+        return el('div', { class: 'tz-leaf' }, area('Из последствия «' + (data.effects[i] || i + 1) + '»', data.results, i, 'Последствие в позитиве', '', RULES.result));
       })),
     ]);
     cz.querySelector('.tz-in').appendChild(doneBtn('Показать дерево →', function () { data.gopen = 4; save(); showView(); }));
+    withTip(trunk, 'h3', 'main'); withTip(rz, 'h3', 'tasks'); withTip(cz, 'h3', 'results');
     return [how, tree(2, cz, trunk, rz)];
   }
 
   function chooser() {
     var c = card('Выберите задачи', 'От 2 до 4. Берите те, что вписываются в деньги донора, по силам вашей команде и партнёрам и принесут людям больше всего пользы. Для каждой задачи будет своё дерево действий.');
+    withTip(c, 'h2', 'chooser');
     data.causes.forEach(function (cause, i) {
       var box = el('input', { type: 'checkbox' });
       box.checked = cause.pick;
@@ -705,7 +866,9 @@ import Base from '../../layouts/Base.astro';
   function rolo(c, edit) {
     var track = el('div', { class: 'rl-track' }), dots = el('div', { class: 'rl-dots' });
     COLS.forEach(function (col, k) {
-      var card = el('div', { class: 'rl-card' }, el('div', { class: 'ag-head', text: HEADS[k] }));
+      var head = el('div', { class: 'ag-head', text: HEADS[k] });
+      if (edit) head.appendChild(tipBtn(COLTIPS[k]));
+      var card = el('div', { class: 'rl-card' }, head);
       for (var j = c.acts.length - 1; j >= 0; j--) (function (a, j) {
         var num = el('div', { class: 'rl-num' }, el('span', { text: String(j + 1) }));
         if (edit && !k && j >= MINSTEPS) num.appendChild(el('button', { type: 'button', class: 'ag-del', 'aria-label': 'Удалить шаг ' + (j + 1), text: '×', onclick: function () {
@@ -719,6 +882,7 @@ import Base from '../../layouts/Base.astro';
           t.value = a[col.k] || '';
           t.addEventListener('input', function () { a[col.k] = t.value; save(); meter(); });
           cell = el('div', { class: 'ag-cell' }, t);
+          watch(t, cell, RULES[col.k]);
         }
         card.appendChild(el('div', { class: 'rl-row' }, num, cell));
       })(c.acts[j], j);
@@ -754,11 +918,17 @@ import Base from '../../layouts/Base.astro';
         var t = el('textarea', { rows: '2', 'aria-label': col.t + ', шаг ' + (j + 1), placeholder: col.t + ' ' + (j + 1), 'data-row': j, 'data-col': k });
         t.value = a[col.k] || '';
         t.addEventListener('input', function () { a[col.k] = t.value; save(); meter(); });
-        g.appendChild(el('div', { class: 'ag-cell' }, t));
+        var cell = el('div', { class: 'ag-cell' }, t);
+        watch(t, cell, RULES[col.k]);
+        g.appendChild(cell);
       });
     })(c.acts[j], j);
     g.appendChild(el('div', { class: 'ag-num' }));
-    HEADS.forEach(function (h) { g.appendChild(el('div', { class: 'ag-head', text: h })); });
+    HEADS.forEach(function (h, k) {
+      var head = el('div', { class: 'ag-head', text: h });
+      if (edit) head.appendChild(tipBtn(COLTIPS[k]));
+      g.appendChild(head);
+    });
     return el('div', { class: 'ag-scroll' }, g);
   }
   // открывает ячейки по одной: снизу вверх, потом следующий столбец
@@ -1146,10 +1316,12 @@ import Base from '../../layouts/Base.astro';
       tabs.appendChild(b);
     });
     app.textContent = '';
+    hideTip();
     if (!storageOk) app.appendChild(el('div', { class: 'tr-warn', text: 'Браузер не даёт сохранять записи. Не закрывайте страницу, пока не скачаете файл.' }));
     var isEmpty = JSON.stringify(data) === JSON.stringify(blank());
     if (step === 0 && isEmpty) app.appendChild(el('div', { class: 'tr-actions' }, el('button', { type: 'button', class: 'tr-btn', text: 'Показать пример из книги', onclick: example })));
     (view && step < 2 ? resultView(step + 1) : [stepProblem, stepGoals, stepActions, stepResult][step]()).forEach(function (n) { app.appendChild(n); });
+    app.appendChild(aiBlock());
     if (step) app.appendChild(el('div', { class: 'tr-nav' }, el('button', { type: 'button', class: 'tr-btn', text: '← Назад', onclick: function () { go(step - 1); } })));
     meter();
   }
