@@ -17,6 +17,10 @@ export const OFFERS: Record<string, string> = {
 };
 export const PRICES: Record<string, number> = { book: 1900, fundan: 2000, other: 0 };
 export const PAID = ['paid', 'done'];
+// Телефон для поиска повторов: последние 9 цифр, чтобы 0700... и +996 700... считались одним номером.
+export const phoneKey = (phone: string) => String(phone).replace(/\D/g, '').slice(-9);
+export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+export const isPastDate = (d: string, day: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= day;
 // Книгу отправляем тем, кто оплатил книгу или набор с книгой.
 export const needsBook = (c: { status: string; offer: string }) => PAID.includes(c.status) && c.offer !== 'other';
 export const ruDate = (d: string) => (d ? d.split('-').reverse().join('.') : '');

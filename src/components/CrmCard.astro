@@ -1,6 +1,6 @@
 ---
 // Карточка клиента в CRM. Без скриптов: кнопки это обычные формы.
-import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT, waNumber, needsBook, ruDate, giftPlan, nextStep, today } from '../lib/crm';
+import { STATUSES, OFFERS, CHANNELS, SOURCES, NEXT, waNumber, needsBook, ruDate, giftPlan, nextStep, today, PRICES } from '../lib/crm';
 const { c, back, compact = false } = Astro.props;
 const phone = waNumber(c.phone);
 const info = c.reply ?? null;
@@ -8,6 +8,7 @@ const todo = nextStep(c, today());
 const title = c.name || c.phone || 'Без имени';
 const initial = (title.replace(/[^\p{L}]/gu, '')[0] ?? '☎').toUpperCase();
 const book = needsBook(c);
+const open = !['done', 'no'].includes(c.status);
 ---
 <article class={`card st-${c.status}`} id={compact ? undefined : `c${c.id}`}>
   <div class="head">
@@ -40,11 +41,10 @@ const book = needsBook(c);
       <span class={`step ${c.address ? 'ok' : 'todo'}`}>{c.address ? '✓' : '○'} Адрес</span>
     </div>
   )}
-  {book && !compact && c.address && <p class="addr">📍 {c.address}</p>}
-  {!book && !compact && c.address && <p class="addr">📍 {c.address}</p>}
+  {!compact && (c.city || c.address) && <p class="addr">📍 {[c.city, c.address].filter(Boolean).join(', ')}</p>}
   {!compact && c.note && <p class="note-box">{c.note}</p>}
   <div class="row">
-    {NEXT[c.status] && (
+    {NEXT[c.status] && NEXT[c.status] !== 'paid' && (
       <form method="post" action="/crm">
         <input type="hidden" name="action" value="next" />
         <input type="hidden" name="id" value={c.id} />
@@ -55,7 +55,35 @@ const book = needsBook(c);
     )}
     {phone && <a class="btn-link" href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer">Открыть WhatsApp</a>}
     <a class="btn-link" href={`/crm?id=${c.id}`}>Карточка</a>
+    {NEXT[c.status] === 'paid' && (
+      <details class="pay">
+        <summary>Дальше: {STATUSES.paid} →</summary>
+        <form method="post" action="/crm" class="row">
+          <input type="hidden" name="action" value="next" />
+          <input type="hidden" name="id" value={c.id} />
+          <input type="hidden" name="from" value={c.status} />
+          <input type="hidden" name="back" value={back} />
+          <label>Сумма, сом<input name="amount" inputmode="numeric" required value={c.amount ?? (PRICES[c.offer] || '')} /></label>
+          <label>Дата оплаты<input type="date" name="paid_at" required value={today()} max={today()} /></label>
+          <button class="small">Подтвердить оплату</button>
+        </form>
+      </details>
+    )}
   </div>
+  {open && !compact && (
+    <div class="row">
+      <span class="lbl">Напомнить</span>
+      {[['1', 'завтра'], ['3', 'через 3 дня']].map(([days, text]) => (
+        <form method="post" action="/crm">
+          <input type="hidden" name="action" value="remind" />
+          <input type="hidden" name="id" value={c.id} />
+          <input type="hidden" name="days" value={days} />
+          <input type="hidden" name="back" value={back} />
+          <button class="small plain">{text}</button>
+        </form>
+      ))}
+    </div>
+  )}
   {book && (
     <div class="issue">
       <div class="grp"><span class="lbl">Книга отправлена</span>

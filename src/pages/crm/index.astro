@@ -1,5 +1,5 @@
 ---
-import { STATUSES, OFFERS, PRICES, PAID, needsBook, PROMO, promoNow, replyInfo, amountOf, commissionOf, cleanPartner, PARTNER_PCT, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
+import { STATUSES, OFFERS, PRICES, PAID, needsBook, PROMO, promoNow, replyInfo, amountOf, commissionOf, cleanPartner, PARTNER_PCT, CHANNELS, SOURCES, NEXT, WHO, COOKIE, SESSION_SECONDS, MIN_PASSWORD, SECURITY_HEADERS, phoneKey, addDays, isPastDate, ruDate, makeSession, validSession, passwordMatches, today } from '../../lib/crm';
 import CrmCard from '../../components/CrmCard.astro';
 import CrmCodes from '../../components/CrmCodes.astro';
 import CrmTemplates from '../../components/CrmTemplates.astro';
@@ -16,6 +16,9 @@ const ready = Boolean(db && password && password.length >= MIN_PASSWORD);
 let authed = ready && (await validSession(password, Astro.cookies.get(COOKIE)?.value));
 let error = '';
 let codeFor = '';
+// Что человек ввел, если сохранить не получилось, и найденный повтор телефона.
+let draft: any = null;
+let dup: any = null;
 
 function addEvent(id: number, who: string, text: string) {
   return db.prepare('INSERT INTO events (contact_id, who, text) VALUES (?,?,?)').bind(id, who, text).run();
@@ -49,9 +52,17 @@ if (Astro.request.method === 'POST') {
     const id = Number(get('id')) || 0;
     const pick = (k: string, list: Record<string, string>) => (Object.hasOwn(list, get(k)) ? get(k) : Object.keys(list)[0]);
     const values = [get('name'), get('phone', 40), pick('channel', CHANNELS), pick('offer', OFFERS), pick('status', STATUSES), get('address', 300), get('note', 4000), get('next_date', 10), pick('source', SOURCES)];
+    const city = get('city', 100);
+    const before = id ? await db.prepare('SELECT status, phone FROM contacts WHERE id=?').bind(id).first() : null;
+    const key = phoneKey(values[1]);
+    if (key.length === 9 && key !== phoneKey(before?.phone ?? '') && get('dup_ok') !== 'yes') {
+      const others = (await db.prepare('SELECT id, name, phone FROM contacts WHERE id<>?').bind(id).all()).results;
+      dup = others.find((c: any) => phoneKey(c.phone) === key) ?? null;
+    }
     if (!values[0] && !values[1]) error = 'Укажите имя или телефон.';
+    else if (dup) error = 'Такой телефон уже есть в базе. Изменения не сохранены.';
+    else if (PAID.includes(values[4]) && !PAID.includes(before?.status ?? '') && !Number(get('amount', 9).replace(/\D/g, ''))) error = 'Впишите сумму оплаты. Изменения не сохранены.';
     else {
-      const before = id ? await db.prepare('SELECT status FROM contacts WHERE id=?').bind(id).first() : null;
       const isPaid = PAID.includes(values[4]);
       const wasPaid = before ? PAID.includes(before.status) : false;
       // Дата оплаты ставится сама в момент оплаты; у старых записей без даты ее не выдумываем.
@@ -61,15 +72,27 @@ if (Astro.request.method === 'POST') {
       const sum = get('amount', 9).replace(/\D/g, '');
       const amount = sum ? Number(sum) : null;
       if (before && before.status !== values[4]) await addEvent(id, 'note', `Этап: ${STATUSES[values[4]]}`);
-      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, book_sent=?, book_sent_at=?, track=?, partner=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), cleanPartner(get('partner')), id).run();
-      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount, book_sent, book_sent_at, track, partner) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), cleanPartner(get('partner'))).run();
+      if (id) await db.prepare("UPDATE contacts SET name=?, phone=?, channel=?, offer=?, status=?, address=?, note=?, next_date=?, source=?, paid_at=?, amount=?, book_sent=?, book_sent_at=?, track=?, partner=?, city=?, updated_at=datetime('now') WHERE id=?").bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), cleanPartner(get('partner')), city, id).run();
+      else await db.prepare('INSERT INTO contacts (name, phone, channel, offer, status, address, note, next_date, source, paid_at, amount, book_sent, book_sent_at, track, partner, city) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, paidAt, amount, bookSent, bookDate, get('track', 200), cleanPartner(get('partner')), city).run();
       return Astro.redirect(id ? `/crm?id=${id}&saved=1` : '/crm?saved=1', 303);
     }
+    // Не сохранили: возвращаем введенное в форму.
+    codeFor = id ? String(id) : '';
+    draft = { id: id || '', name: values[0], phone: values[1], channel: values[2], offer: values[3], status: values[4], address: values[5], note: values[6], next_date: values[7], source: values[8], city, paid_at: get('paid_at', 10), amount: get('amount', 9), book_sent: get('book_sent') === 'yes' ? 1 : 0, book_sent_at: get('book_sent_at', 10), track: get('track', 200), partner: get('partner') };
   } else if (authed && action === 'next') {
     const id = Number(get('id'));
     const from = get('from');
     const to = Object.hasOwn(NEXT, from) ? NEXT[from] : '';
-    if (to) {
+    if (to === 'paid') {
+      // Оплату отмечаем только с суммой и датой.
+      const amount = Number(get('amount', 9).replace(/\D/g, ''));
+      const date = get('paid_at', 10);
+      if (!amount || !isPastDate(date, today())) error = 'Впишите сумму и дату оплаты (не позже сегодня). Оплата не отмечена.';
+      else {
+        const done = await db.prepare("UPDATE contacts SET status='paid', amount=?, paid_at=?, updated_at=datetime('now') WHERE id=? AND status=?").bind(amount, date, id, from).run();
+        if (done.meta.changes) await addEvent(id, 'note', `Этап: ${STATUSES.paid}, ${amount} сом, ${ruDate(date)}`);
+      }
+    } else if (to) {
       // Условие на старый этап защищает от двойного нажатия.
       const done = await db.prepare("UPDATE contacts SET status=?, paid_at=CASE WHEN ? = 0 THEN '' WHEN paid_at = '' AND ? = 0 THEN ? ELSE paid_at END, updated_at=datetime('now') WHERE id=? AND status=?")
         .bind(to, PAID.includes(to) ? 1 : 0, PAID.includes(from) ? 1 : 0, today(), id, from).run();
@@ -77,6 +100,14 @@ if (Astro.request.method === 'POST') {
     }
     const back = get('back');
     // Возвращаем к той же плитке, чтобы страница не прыгала в начало.
+    if (!error) return Astro.redirect((back.startsWith('?') ? `/crm${back}` : '/crm') + (back.includes('id=') ? '' : `#c${id}`), 303);
+  } else if (authed && action === 'remind') {
+    const id = Number(get('id'));
+    const days = get('days') === '3' ? 3 : 1;
+    const date = addDays(today(), days);
+    const res = await db.prepare("UPDATE contacts SET next_date=?, updated_at=datetime('now') WHERE id=? AND status NOT IN ('done','no') AND next_date<>?").bind(date, id, date).run();
+    if (res.meta.changes) await addEvent(id, 'note', `Напомнить ${ruDate(date)}`);
+    const back = get('back');
     return Astro.redirect((back.startsWith('?') ? `/crm${back}` : '/crm') + (back.includes('id=') ? '' : `#c${id}`), 303);
   } else if (authed && action === 'book') {
     const id = Number(get('id'));
@@ -148,6 +179,7 @@ const status = Astro.url.searchParams.get('status') ?? '';
 const src = Astro.url.searchParams.get('src') ?? '';
 // После ошибки выдачи кода остаемся в карточке клиента.
 const editId = Astro.url.searchParams.get('id') ?? (error && codeFor ? codeFor : null);
+const shipping = (list: any[]) => list.filter((c) => needsBook(c) && !c.book_sent);
 let rows: any[] = [];
 let all: any[] = [];
 let edit: any = null;
@@ -164,7 +196,7 @@ if (authed) {
   rows = all.filter((c) =>
     (!src || c.source === src) &&
     (!status || (status === 'due' ? c.next_date && c.next_date <= today() && !['done', 'no'].includes(c.status) : c.status === status)) &&
-    (!needle || `${c.name} ${c.phone} ${c.address} ${c.note}`.toLocaleLowerCase('ru').includes(needle)));
+    (!needle || `${c.name} ${c.phone} ${c.city} ${c.address} ${c.note}`.toLocaleLowerCase('ru').includes(needle)));
   partners = (await db.prepare('SELECT code, name FROM partners ORDER BY code').all()).results;
   if (editId) edit = all.find((c) => String(c.id) === editId) ?? null;
   if (edit) codes = (await db.prepare('SELECT * FROM codes WHERE contact_id=? ORDER BY id DESC').bind(edit.id).all()).results;
@@ -174,7 +206,7 @@ if (authed) {
 const picked = src ? all.filter((c) => c.source === src) : all;
 // Три экрана: «Сегодня», «Доска», «Все клиенты». Поиск и статус открывают список.
 const asked = Astro.url.searchParams.get('view');
-const view = asked === 'board' || asked === 'list' || asked === 'money' || asked === 'today' ? asked : status || q ? 'list' : 'today';
+const view = asked === 'board' || asked === 'list' || asked === 'money' || asked === 'ship' || asked === 'today' ? asked : status || q ? 'list' : 'today';
 const link = (s: string, from: string, v = view) => {
   const p = new URLSearchParams();
   if (v !== 'today') p.set('view', v);
@@ -224,7 +256,7 @@ const kpiAwait = picked.filter((c) => c.reply?.awaiting && !['done', 'no'].inclu
 const kpiIssue = picked.filter((c) => needsBook(c) && (!c.book_sent || !c.codes_sent)).length;
 const kpiPay = owing.length;
 const monthNow = all.filter((c) => PAID.includes(c.status) && c.paid_at.startsWith(today().slice(0, 7)));
-const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '', track: '', partner: '', partner_paid_at: '' };
+const form = draft ?? edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 'book', status: 'new', city: '', address: '', note: '', next_date: '', source: src || 'unknown', paid_at: '', amount: null, book_sent: 0, book_sent_at: '', track: '', partner: '', partner_paid_at: '' };
 ---
 <!DOCTYPE html>
 <html lang="ru">
@@ -324,6 +356,10 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
     section > h2 { margin-top: 6px; }
     .name { font-weight: 700; color: inherit; overflow-wrap: anywhere; }
     button.small { padding: 6px 12px; font-size: .86rem; }
+    .pay { flex-basis: 100%; }
+    .pay summary { font-size: .86rem; }
+    .pay .row { margin-top: 0; }
+    .pay input { width: auto; max-width: 150px; padding: 6px 9px; }
     .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
     .col { background: #EAF4EC; border-radius: 14px; padding: 10px; }
     .col .card { padding: 12px; margin-bottom: 8px; }
@@ -364,6 +400,7 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
           <a href={link('', src, 'board')} class={view === 'board' ? 'on' : ''}>Доска</a>
           <a href={link('', src, 'list')} class={view === 'list' ? 'on' : ''}>Все клиенты</a>
           <a href={link('', src, 'money')} class={view === 'money' ? 'on' : ''}>Деньги</a>
+          <a href={link('', src, 'ship')} class={view === 'ship' ? 'on' : ''}>Отправка: {shipping(picked).length}</a>
         </nav>
       )}
       {!edit && <nav class="stats" aria-label="Откуда клиент">
@@ -423,8 +460,13 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
           </div>
           <label style="margin-top:10px">Как отправили: перевозчик, номер отправления<input name="track" value={form.track} /></label>
  <label style="margin-top:10px">Партнер (код, например ALIYA)<input name="partner" value={form.partner} maxlength="20" /></label>
+          <label style="margin-top:10px">Город или село<input name="city" value={form.city} /></label>
           <label style="margin-top:10px">Адрес доставки<input name="address" value={form.address} /></label>
           <label style="margin-top:10px">Заметка<textarea name="note">{form.note}</textarea></label>
+          {dup && (
+            <p class="box err" style="margin:12px 0 0">Этот номер уже у клиента <a href={`/crm?id=${dup.id}`}>{dup.name || dup.phone}</a>.
+              <label><input type="checkbox" class="check" name="dup_ok" value="yes" /> это другой человек, все равно сохранить</label></p>
+          )}
           <div class="row"><button>Сохранить</button>{edit && <a href="/crm">Закрыть</a>}</div>
         </form>
         {edit && (
@@ -452,6 +494,21 @@ const form = edit ?? { id: '', name: '', phone: '', channel: 'whatsapp', offer: 
             </section>
           ))}
           {!sections.length && <p class="box">На сегодня дел нет.</p>}
+        </>
+      )}
+
+      {!edit && view === 'ship' && (
+        <>
+          <p class="muted" style="margin-bottom:10px">Оплатили, книга еще не отправлена: {shipping(picked).length}. <a href="/crm/export.csv?list=ship">Скачать список для курьера</a></p>
+          {shipping(picked).map((c) => (
+            <section class="box">
+              <p><a class="name" href={`/crm?id=${c.id}`}>{c.name || 'Имя не указано'}</a> · {c.phone || 'телефона нет'}</p>
+              <p>{c.city || <span class="warn">город не указан</span>}, {c.address || <span class="warn">адрес не указан</span>}</p>
+              <p class="muted">{OFFERS[c.offer]}{c.paid_at ? ` · оплата ${ruDate(c.paid_at)}` : ''}</p>
+              <form method="post" action="/crm" class="row"><input type="hidden" name="action" value="book" /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="sent" value="yes" /><input type="hidden" name="back" value="?view=ship" /><button class="small">Отметить отправленной</button></form>
+            </section>
+          ))}
+          {!shipping(picked).length && <p class="box">Отправлять сейчас нечего.</p>}
         </>
       )}
 
