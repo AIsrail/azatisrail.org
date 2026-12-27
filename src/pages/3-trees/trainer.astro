@@ -142,6 +142,7 @@ import Base from '../../layouts/Base.astro';
   .tr-file { text-align: center; }
   .dr-link { margin: .35rem 0 0; font-size: .8rem; color: var(--ink-muted); }
   .dr-link a { color: var(--accent); }
+  .tr-help { position: relative; text-align: center; margin-bottom: .8rem !important; padding: .5rem .7rem; border-radius: 12px; background: rgba(5,16,13,.92); color: #D5EAE0; }
   .tr-next ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
   .tr-next a { display: block; border: 1px solid var(--border); border-radius: 14px; padding: .75rem .9rem; text-decoration: none; color: var(--ink); }
   .tr-next a:hover { border-color: var(--gold-2); }
@@ -1099,7 +1100,8 @@ import Base from '../../layouts/Base.astro';
     c.acts.forEach(function (a, j) {
       more.appendChild(el('div', { class: 'ag-pair' }, area('Шаг ' + (j + 1) + ': сроки', a, 'when', 'Например: 1 месяц', '1'), area('Ответственный', a, 'who', 'Кто делает', '1')));
     });
-    var trunk = zone('trunk', 'open', 'Ствол: план по шагам, снизу вверх', '', [plus, actGrid(c, true), el('p', { class: 'tz-note', id: 'budget' }), more]);
+    var trunk = zone('trunk', 'open', 'Ствол: план по шагам, снизу вверх', '', [plus, actGrid(c, true), el('p', { class: 'tz-note', id: 'budget' }),
+      el('p', { class: 'dr-link tr-help' }, document.createTextNode('Помощь с бюджетом: '), outLink('https://t.me/fund4_bot', 'fund4_bot', 'бот @fund4_bot в Telegram'), document.createTextNode(' · расчёты: '), outLink('https://ratekit.org/', 'ratekit.org', 'ratekit.org'), document.createTextNode(' (на английском)')), more]);
     var crown = zone('crown', 'open', 'Ветви: результат (шаг 8)', '', [el('div', { class: 'tz-card tz-key', text: data.results[i] || 'Результат не заполнен, вернитесь на шаг 2' })]);
     crown.appendChild(doneBtn('Дальше: мои деревья и черновик →', function () { var nx = todoTree(); if (nx >= 0) openTree(nx); else go(3); }));
     var t = tree(3, crown, trunk, roots);
@@ -1281,7 +1283,7 @@ import Base from '../../layouts/Base.astro';
       ['План действий', [sub(['Действия', 'Сроки', 'Ответственный'], plan)]],
       ['Как вы будете мониторить', [p('Мониторинг будет вестись по плану и ключевым индикаторам:'), ind,
         own(dr, 'mon', 'кто проверяет, как часто и чем подтверждает: отчёты, списки, фото')].concat(blanks('mon', 2))],
-      ['Бюджет', [sub(['Статья', 'Цена', 'Кол-во', 'Стоимость'], budget), hint('Калькуляторы для расчётов: ', 'ratekit.org', 'https://ratekit.org/', ' (на английском)')]],
+      ['Бюджет', [sub(['Статья', 'Цена', 'Кол-во', 'Стоимость'], budget), hint('Помощь с бюджетом: ', '@fund4_bot', 'https://t.me/fund4_bot', ' в Telegram'), hint('Калькуляторы для расчётов: ', 'ratekit.org', 'https://ratekit.org/', ' (на английском)')]],
       ['Какие есть риски', [sub(['Риски', 'Вероятность', 'Действия по снижению'], risks)]],
       ['Как вы обеспечите устойчивость', [susText ? p(susText) : null, own(dr, 'sus', 'что продолжит работать после финансирования и на какие деньги')].concat(blanks('sus', 2))],
       ['Рекомендации', [own(dr, 'rec', 'кто поддерживает проект: имя, должность, контакт')].concat(blanks('rec', 2))],
@@ -1341,7 +1343,8 @@ import Base from '../../layouts/Base.astro';
       h('p', 'Расходы по задаче: ' + money(sum(c.acts)));
     });
     h('p', 'Методология «3 Дерева»®, Азат Исраилов, azatisrail.org/3-trees/');
-    h('p', 'Открытые гранты и инвесторы под ваш проект: fundan.cc');
+    h('p', 'База грантов и инвестиций: fundan.cc. Помощник по разработке проектов: fundan.cc/workspace');
+    h('p', 'Бюджет и проект в Telegram: @fund4_bot');
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>3 Дерева</title><style>body{font-family:Calibri,Arial,sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4pt;vertical-align:top;text-align:left}td p{margin:0 0 4pt}.dr>tr>th,.dr>tbody>tr>th{width:24%;color:#0B6E5A}</style></head><body>' + w.innerHTML + '</body></html>';
   }
   function download() {
@@ -1424,6 +1427,7 @@ import Base from '../../layouts/Base.astro';
     var ul = el('ul', {});
     [['https://fundan.cc/', 'fundan', 'Найдите грант под этот проект', 'fundan.cc: открытые гранты, инвесторы и программы'],
      ['https://fundan.cc/workspace', 'workspace', 'Доведите черновик до заявки', 'Рабочее пространство Fundan, 14 дней бесплатно'],
+     ['https://t.me/fund4_bot', 'fund4_bot', 'Посчитайте бюджет с помощником', 'Telegram-бот @fund4_bot: бюджет и проект'],
      ['https://connect4.pro/', 'connect4', 'Следите за новыми возможностями', 'connect4.pro: гранты, тренинги, новости'],
      ['/book/', 'book', 'Разберите методологию подробно', 'Книга «Как привлечь денежный грант»'],
      ['https://azatisrail.cc/', 'apps', 'Приложения для малого бизнеса', 'azatisrail.cc: тетрадь долгов, налог ИП, бланки']]
