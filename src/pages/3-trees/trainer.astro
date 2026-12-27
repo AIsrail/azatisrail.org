@@ -149,6 +149,32 @@ import Base from '../../layouts/Base.astro';
   .tr-next span { font-size: .86rem; color: var(--ink-muted); }
   @media (min-width: 640px) { .tr-next ul { grid-template-columns: 1fr 1fr; } }
   @media print { .tr-views, .tr-file, .tr-next, .dr-link { display: none !important; } }
+  .tr-tabs { position: sticky; top: 68px; z-index: 90; background: #0B1D17; box-shadow: 0 10px 24px -14px #000; }
+  #app { scroll-margin-top: 142px; }
+  .tz { scroll-margin-top: 142px; }
+  @media (max-width: 639px) {
+    .tr { padding-top: .8rem; }
+    .tr-kicker { display: none; }
+    .tr h1 { font-size: 1.75rem; margin: .5rem 0; }
+    .tr h1 em { display: inline; }
+    .tr-intro { font-size: .84rem; line-height: 1.4; }
+    .tr-meter { margin-top: 0; padding: .5rem .9rem .6rem; border-radius: 16px; align-items: center; }
+    .tr-meter > div:first-child { display: flex; align-items: center; gap: .7rem; grid-column: 1 / -1; }
+    .tr-meter b { font-size: 1.25rem; }
+    .tr-meter svg { display: none; }
+    .tr-bar { margin-top: .2rem; }
+    .tr-tabs { margin: .6rem 0 .8rem; }
+    #app > .tr-actions:first-child { margin: 0 0 .6rem; }
+    .tz-how { padding: .7rem 1rem; margin-bottom: .6rem; }
+    .tz-tree.one { padding-top: 1.6rem; }
+    .tz-tree.one .tz-crown.closed { display: none; }
+    .tz-tree.one:has(.tz-crown.closed) .art-bg { opacity: .22; }
+  }
+  .tap { cursor: pointer; }
+  .tap:hover, .tap:focus-visible { outline: 2px solid #E9C46A; outline-offset: 1px; }
+  .ag-text.tap { min-height: 2.2rem; }
+  .tr-taphint { text-align: center; font-size: .82rem; color: var(--ink-muted); margin: 0 0 .7rem !important; }
+  @media print { .tr-taphint { display: none !important; } }
   @media print {
     :root { --bg: #fff; --bg-card: #fff; --ink: #111; --ink-muted: #444; --accent: #14603C; --border: #ccc; --gold-2: #6B4A0C; --glass: none; color-scheme: light; }
     body, body::before { background: #fff !important; }
@@ -374,7 +400,7 @@ import Base from '../../layouts/Base.astro';
   <a class="back" href="/3-trees/">← О методологии и схема</a>
   <div><span class="tr-kicker">Проектная мастерская</span></div>
   <h1>Тренажёр <em>«3 Дерева»</em></h1>
-  <p class="tr-intro">Идите по четырём шагам и заполняйте деревья своего проекта. Записи сохраняются сами и остаются в вашем телефоне или компьютере. На сервер тексты уходят только тогда, когда вы сами просите ИИ их проверить.</p>
+  <p class="tr-intro">Заполняйте деревья проекта по четырём шагам. Записи сохраняются сами на вашем устройстве; на сервер тексты уходят только при проверке с ИИ.</p>
   <div class="tr-meter">
     <div><span>Проект заполнен</span><b id="pct">0%</b></div>
     <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true">
@@ -630,6 +656,42 @@ import Base from '../../layouts/Base.astro';
     return el('div', { class: 'tr-card tr-ai' }, el('h3', { text: 'Проверка с ИИ' }), note, el('div', { class: 'tr-actions' }, ask, btn), answer, out);
   }
 
+  var jump = null, jumpNode = null;
+  function tap(node, act) {
+    node.classList.add('tap');
+    node.setAttribute('role', 'button');
+    node.setAttribute('tabindex', '0');
+    node.setAttribute('title', 'Нажмите, чтобы исправить');
+    node.addEventListener('click', act);
+    node.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+    return node;
+  }
+  function show_(node) {
+    if (!node) return;
+    node.scrollIntoView({ block: 'center', behavior: 'instant' });
+    node.focus({ preventScroll: true });
+  }
+  // открыть на шагах 1 и 2 поле, по которому нажали в дереве
+  function editField(n, obj, key) {
+    if (n === 0) data.open = Math.max(data.open, 4); else data.gopen = Math.max(data.gopen, 4);
+    save();
+    step = n; view = false; msg = '';
+    jump = { obj: obj, key: key }; jumpNode = null;
+    render();
+    show_(jumpNode);
+    jump = null;
+  }
+  // открыть на шаге 3 ячейку дерева действий
+  function editAct(c, j, k) {
+    step = 2; view = false; msg = '';
+    cur = Math.max(0, picked().indexOf(data.causes.indexOf(c)));
+    render();
+    var t = app.querySelector('.ag-edit [data-row="' + j + '"][data-col="' + k + '"]');
+    if (!t) return;
+    var track = app.querySelector('.ag-edit .rl-track');
+    requestAnimationFrame(function () { if (track) turn(track, k, false); show_(t); });
+  }
+
   var uid = 0;
   function area(label, obj, key, hint, rows, rule) {
     var id = 'f' + (++uid);
@@ -637,6 +699,7 @@ import Base from '../../layouts/Base.astro';
     t.value = obj[key] || '';
     t.addEventListener('input', function () { obj[key] = t.value; save(); meter(); });
     var box = el('div', {});
+    if (jump && jump.obj === obj && jump.key === key) jumpNode = t;
     if (label) box.appendChild(el('label', { for: id, text: label }));
     else t.setAttribute('aria-label', hint || 'Поле');
     box.appendChild(t);
@@ -694,16 +757,19 @@ import Base from '../../layouts/Base.astro';
   }
   // деревья проблем и целей в итоге: тексты вертикально, стрелки от корней к ветвям
   function vtree(kind, top, middle, bottom) {
-    function row(list, cls) {
+    function row(list, cls, act) {
       return el('div', { class: cls, style: 'grid-template-columns:repeat(' + list.length + ',minmax(2.9rem,1fr))' },
-        ...list.map(function (t) { return el('div', { class: 'vt-cell' }, el('div', { class: 'vt-card' }, el('span', { text: has(t) ? t : '—' }))); }));
+        ...list.map(function (t, i) { return el('div', { class: 'vt-cell' }, tap(el('div', { class: 'vt-card' }, el('span', { text: has(t) ? t : '—' })), function () { act(i); })); }));
     }
     function arrows(n) {
       return el('div', { class: 'vt-arrows', style: 'grid-template-columns:repeat(' + n + ',minmax(2.9rem,1fr))', 'aria-hidden': 'true' },
         ...Array.from({ length: n }, function () { return el('i', {}); }));
     }
     var box = el('div', { class: 'tz-tree one vt art-tree' });
-    [art(kind), row(top, 'vt-row'), arrows(top.length), el('div', { class: 'vt-trunk', text: middle }), arrows(bottom.length), row(bottom, 'vt-row')]
+    var n = kind - 1;
+    [art(kind), row(top, 'vt-row', function (i) { editField(n, n ? data.results : data.effects, i); }), arrows(top.length),
+      tap(el('div', { class: 'vt-trunk', text: middle }), function () { editField(n, data, n ? 'main' : 'problem'); }), arrows(bottom.length),
+      row(bottom, 'vt-row', function (i) { editField(n, data.causes[i], n ? 'goal' : 'c'); })]
       .forEach(function (n) { box.appendChild(n); });
     return el('div', { class: 'vt-scroll' }, box);
   }
@@ -711,11 +777,11 @@ import Base from '../../layouts/Base.astro';
   function goalTree() { return vtree(2, data.results, data.main || 'Цель не записана', data.causes.map(function (c) { return c.goal; })); }
   function resultView(kind) {
     var next = el('button', { type: 'button', class: 'tr-btn main ready tz-done', text: kind === 1 ? 'Дальше: дерево целей →' : 'Дальше: деревья действий →', onclick: function () { go(kind); } });
-    var back = el('button', { type: 'button', class: 'tr-btn', text: 'Исправить', onclick: function () { view = false; render(); tabs.scrollIntoView({ block: 'start' }); } });
-    return [el('div', { class: 'tr-tree night' }, el('h2', { text: kind === 1 ? 'Ваше дерево проблем' : 'Ваше дерево целей' }), kind === 1 ? problemTree() : goalTree()),
+    var back = el('button', { type: 'button', class: 'tr-btn', text: 'Исправить', onclick: function () { view = false; render(); app.scrollIntoView({ block: 'start' }); } });
+    return [el('div', { class: 'tr-tree night' }, el('h2', { text: kind === 1 ? 'Ваше дерево проблем' : 'Ваше дерево целей' }), el('p', { class: 'tr-taphint', text: 'Нажмите на любую карточку, чтобы исправить.' }), kind === 1 ? problemTree() : goalTree()),
       el('div', { class: 'tr-actions' }, back, next)];
   }
-  function showView() { view = true; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); }
+  function showView() { view = true; msg = ''; render(); app.scrollIntoView({ block: 'start' }); }
   function grid(items) { var g = el('div', { class: 'tz-grid' }); items.forEach(function (n) { g.appendChild(n); }); return g; }
   function howto(lines, fold) {
     var c = fold ? el('details', { class: 'tr-card tz-how' }, el('summary', { text: 'Как заполнять' }))
@@ -777,7 +843,7 @@ import Base from '../../layouts/Base.astro';
     for (var n = 0; n < list.length; n++) if (n !== cur && !treeDone(list[n])) return n;
     return -1;
   }
-  function openTree(n) { cur = n; msg = ''; render(); tabs.scrollIntoView({ block: 'start' }); }
+  function openTree(n) { cur = n; msg = ''; render(); app.scrollIntoView({ block: 'start' }); }
   function refreshTodo() {
     if (step !== 2) return;
     var list = picked(), nx = todoTree();
@@ -811,7 +877,7 @@ import Base from '../../layouts/Base.astro';
       'Корни: причины, от 2 до 10. Пишите простыми словами с «нет»: «нет знаний по бизнесу».',
       'Ветви: напротив каждой причины своё последствие.',
       'Жёлтая рамка показывает, что заполнять сейчас. Когда всё заполнено, в ветвях загорается «Дальше».',
-    ]);
+    ], true);
     var trunk = zone('trunk', stateOf('open', 1), 'Ствол: проблема', '', [
       el('div', { class: 'tz-card' }, area('', data, 'problem', 'Например: безработная молодёжь в нашем селе', '', RULES.problem)),
       nextBtn('open', 1, 'Открыть корни ↓', function () { return has(data.problem); }, 'Сначала запишите проблему в стволе.'),
@@ -843,7 +909,7 @@ import Base from '../../layouts/Base.astro';
       'Переведите дерево проблем из минуса в плюс: уберите «нет», негативные слова замените на позитивные.',
       'Ствол: основная цель. Корни: задачи, по одной на каждую причину.',
       'Ветви: результаты, по одному напротив каждой задачи.',
-    ]);
+    ], true);
     var trunk = zone('trunk', stateOf('gopen', 1), 'Ствол: основная цель', '', [
       el('p', { class: 'tz-note', text: 'Проблема: ' + (data.problem || 'не заполнена') }),
       el('div', { class: 'tz-card' }, area('', data, 'main', 'Проблема в позитиве', '', RULES.main)),
@@ -912,7 +978,7 @@ import Base from '../../layouts/Base.astro';
           c.acts.splice(j, 1); save(); render();
         } }));
         var cell;
-        if (!edit) cell = el('div', { class: 'ag-text', text: a[col.k] || '' });
+        if (!edit) cell = tap(el('div', { class: 'ag-text', text: a[col.k] || '' }), function () { editAct(c, j, k); });
         else {
           var t = el('textarea', { rows: '2', 'aria-label': col.t + ', шаг ' + (j + 1), placeholder: col.t + ' ' + (j + 1), 'data-row': j, 'data-col': k });
           t.value = a[col.k] || '';
@@ -950,7 +1016,7 @@ import Base from '../../layouts/Base.astro';
       } }));
       g.appendChild(num);
       COLS.forEach(function (col, k) {
-        if (!edit) { g.appendChild(el('div', { class: 'ag-cell ag-text', text: a[col.k] || '' })); return; }
+        if (!edit) { g.appendChild(tap(el('div', { class: 'ag-cell ag-text', text: a[col.k] || '' }), function () { editAct(c, j, k); })); return; }
         var t = el('textarea', { rows: '2', 'aria-label': col.t + ', шаг ' + (j + 1), placeholder: col.t + ' ' + (j + 1), 'data-row': j, 'data-col': k });
         t.value = a[col.k] || '';
         t.addEventListener('input', function () { a[col.k] = t.value; save(); meter(); });
@@ -1234,14 +1300,14 @@ import Base from '../../layouts/Base.astro';
     function sheet(title, node, wide) {
       return el('div', { class: 'tr-tree night' + (wide ? ' wide' : '') }, el('h2', { text: title }), node);
     }
-    function box(t) { return el('div', { class: 'tz-card tz-key', text: t }); }
+    function box(t, act) { return tap(el('div', { class: 'tz-card tz-key', text: t }), act); }
     var out = [sheet('Дерево проблем', problemTree()), sheet('Дерево целей', goalTree())];
     picked().forEach(function (i, n) {
       var c = data.causes[i];
       out.push(sheet('Дерево действий ' + (n + 1), tree(3,
-        zone('crown', 'open', 'Результат', '', [box(data.results[i] || 'Не записан')]),
+        zone('crown', 'open', 'Результат', '', [box(data.results[i] || 'Не записан', function () { editField(1, data.results, i); })]),
         zone('trunk', 'open', 'Расходы: ' + money(sum(c.acts)), '', [actGrid(c, false)]),
-        zone('roots', 'open', 'Задача', '', [box(c.goal || 'Не записана')])), true));
+        zone('roots', 'open', 'Задача', '', [box(c.goal || 'Не записана', function () { editField(1, c, 'goal'); })])), true));
     });
     return out;
   }
@@ -1411,6 +1477,7 @@ import Base from '../../layouts/Base.astro';
       });
     }
     show();
+    trees.insertBefore(el('p', { class: 'tr-taphint', text: 'Нажмите на любую карточку дерева, чтобы исправить.' }), trees.firstChild);
     return [stats, box, act, views, trees, sheet, nextCard(), clear];
   }
 
@@ -1444,7 +1511,7 @@ import Base from '../../layouts/Base.astro';
   }
 
   function track(name) { if (window.gtag) window.gtag('event', name); }
-  function go(n) { if (n !== step) fileMsg = ''; step = n; msg = ''; cur = 0; view = false; render(); track('3trees_step_' + (n + 1)); tabs.scrollIntoView({ block: 'start' }); }
+  function go(n) { if (n !== step) fileMsg = ''; step = n; msg = ''; cur = 0; view = false; render(); track('3trees_step_' + (n + 1)); app.scrollIntoView({ block: 'start' }); }
 
   function render() {
     tabs.textContent = '';
