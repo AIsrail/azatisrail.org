@@ -1270,7 +1270,7 @@ import Base from '../../layouts/Base.astro';
     var susText = uniq(sus).map(dot).join(' ');
 
     function hint(text, name, url, note) {
-      return edit ? el('p', { class: 'dr-link' }, document.createTextNode(text), outLink(url, name, name), document.createTextNode(note || '')) : null;
+      return edit ? el('p', { class: 'dr-link' }, document.createTextNode(text), outLink(url, url.replace(/^https?:\/\//, ''), name), document.createTextNode(note || '')) : null;
     }
     var rows = [
       ['Название заявителя', [own(dr, 'org', 'ваша организация или имя'), hint('Резюме команды одной ссылкой: ', 'resumelink.cc', 'https://resumelink.cc/')]],
@@ -1282,12 +1282,12 @@ import Base from '../../layouts/Base.astro';
       ['Ожидаемые результаты', list.map(function (i) { return p(dot(data.results[i])); }).concat([own(dr, 'res', 'сколько людей и что изменится в цифрах')], blanks('res', 2))],
       ['План действий', [sub(['Действия', 'Сроки', 'Ответственный'], plan)]],
       ['Как вы будете мониторить', [p('Мониторинг будет вестись по плану и ключевым индикаторам:'), ind,
-        own(dr, 'mon', 'кто проверяет, как часто и чем подтверждает: отчёты, списки, фото')].concat(blanks('mon', 2))],
-      ['Бюджет', [sub(['Статья', 'Цена', 'Кол-во', 'Стоимость'], budget), hint('Помощь с бюджетом: ', '@fund4_bot', 'https://t.me/fund4_bot', ' в Telegram'), hint('Калькуляторы для расчётов: ', 'ratekit.org', 'https://ratekit.org/', ' (на английском)')]],
+        own(dr, 'mon', 'кто проверяет, как часто и чем подтверждает: отчёты, списки, фото'), hint('Чтобы подтвердить расходы: ', 'бланки акта, накладной и расписки', 'https://azatisrail.cc/app/docs/')].concat(blanks('mon', 2))],
+      ['Бюджет', [sub(['Статья', 'Цена', 'Кол-во', 'Стоимость'], budget), hint('Помощь с бюджетом: ', '@fund4_bot', 'https://t.me/fund4_bot', ' в Telegram'), hint('Калькуляторы для расчётов: ', 'ratekit.org', 'https://ratekit.org/', ' (на английском)'), hint('Зарплата и взносы работников (Кыргызстан): ', 'калькулятор', 'https://azatisrail.cc/app/zarplata/')]],
       ['Какие есть риски', [sub(['Риски', 'Вероятность', 'Действия по снижению'], risks)]],
-      ['Как вы обеспечите устойчивость', [susText ? p(susText) : null, own(dr, 'sus', 'что продолжит работать после финансирования и на какие деньги')].concat(blanks('sus', 2))],
+      ['Как вы обеспечите устойчивость', [susText ? p(susText) : null, own(dr, 'sus', 'что продолжит работать после финансирования и на какие деньги'), hint('Будете продавать товар или услугу? ', 'Посчитайте себестоимость и цену', 'https://azatisrail.cc/app/cena/')].concat(blanks('sus', 2))],
       ['Рекомендации', [own(dr, 'rec', 'кто поддерживает проект: имя, должность, контакт')].concat(blanks('rec', 2))],
-      ['Подпись и печать', [own(dr, 'sign', 'кто подписывает', true)]],
+      ['Подпись и печать', [own(dr, 'sign', 'кто подписывает', true), hint('Перед отправкой: ', 'проверьте текст на следы нейросети', 'https://azatisrail.cc/antiai/')]],
     ];
     var t = el('table', { class: 'dr' }, el('tr', {}, el('th', { text: 'Вопросы заявки' }), el('th', { text: 'Ответы' })));
     rows.forEach(function (r) {
@@ -1430,7 +1430,7 @@ import Base from '../../layouts/Base.astro';
      ['https://t.me/fund4_bot', 'fund4_bot', 'Посчитайте бюджет с помощником', 'Telegram-бот @fund4_bot: бюджет и проект'],
      ['https://connect4.pro/', 'connect4', 'Следите за новыми возможностями', 'connect4.pro: гранты, тренинги, новости'],
      ['/book/', 'book', 'Разберите методологию подробно', 'Книга «Как привлечь денежный грант»'],
-     ['https://azatisrail.cc/', 'apps', 'Приложения для малого бизнеса', 'azatisrail.cc: тетрадь долгов, налог ИП, бланки']]
+     ['https://azatisrail.cc/', 'apps', 'Приложения для бизнеса и НКО', 'azatisrail.cc: бланки, зарплата, касса, склад']]
       .forEach(function (x) {
         var a = outLink(x[0], x[1], '');
         a.appendChild(el('b', { text: x[2] })); a.appendChild(el('span', { text: x[3] }));
