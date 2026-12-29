@@ -401,7 +401,7 @@ import Base from '../../layouts/Base.astro';
   <a class="back" href="/3-trees/">← О методологии и схема</a>
   <div><span class="tr-kicker">Проектная мастерская</span></div>
   <h1>Тренажёр <em>«3 Дерева»</em></h1>
-  <p class="tr-intro">Заполняйте деревья проекта по четырём шагам. Записи сохраняются сами на вашем устройстве; на сервер тексты уходят только при проверке с ИИ.</p>
+  <p class="tr-intro">Заполняйте деревья проекта по четырём шагам. Записи сохраняются сами на вашем устройстве; на сервер тексты уходят, только когда вы просите проверку ИИ или переносите проект в Fundan.</p>
   <div class="tr-meter">
     <div><span>Проект заполнен</span><b id="pct">0%</b></div>
     <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true">
@@ -1423,8 +1423,7 @@ import Base from '../../layouts/Base.astro';
         el('button', { type: 'button', class: 'tr-btn', text: 'Открыть проект', onclick: function () { pick.click(); } })),
       pick);
   }
-  // перенос концепта в помощник fundan.cc; пока виден только по адресу с ?fundan=1
-  var FUNDAN = /[?&]fundan=1(&|$)/.test(location.search);
+  // перенос концепта в помощник fundan.cc
   // имена исполнителей, подпись и рекомендателя не передаём
   function concept() {
     function t(v) { return String(v || '').trim(); }
@@ -1460,7 +1459,7 @@ import Base from '../../layouts/Base.astro';
     if (!ready) btn.disabled = true;
     return el('div', { class: 'tr-card' },
       el('h3', { text: 'Подберите донора и доведите до заявки' }),
-      el('p', { class: 'tr-muted', text: ready ? 'Концепт перенесётся в помощник fundan.cc, там его прочитает ИИ. Имена исполнителей, подпись и рекомендатель остаются здесь.' : 'Сначала впишите проблему и выберите задачи.' }),
+      el('p', { class: 'tr-muted', text: ready ? 'Концепт перенесётся в помощник fundan.cc, там его прочитает ИИ. Перенос и разбор условий вашего донора бесплатны. Подбор донора из базы, черновик и бюджет открываются по коду доступа: 14 дней бесплатно. Имена исполнителей, подпись и рекомендатель остаются здесь.' : 'Сначала впишите проблему и выберите задачи.' }),
       el('div', { class: 'tr-actions' }, btn));
   }
   function nextCard() {
@@ -1522,7 +1521,7 @@ import Base from '../../layouts/Base.astro';
     }
     show();
     trees.insertBefore(el('p', { class: 'tr-taphint', text: 'Нажмите на любую карточку дерева, чтобы исправить.' }), trees.firstChild);
-    return [stats, box, act, views, trees, sheet, FUNDAN ? fundanCard() : null, nextCard(), clear].filter(Boolean);
+    return [stats, box, act, views, trees, sheet, fundanCard(), nextCard(), clear];
   }
 
   // пример из руководства: молодёжь села Ак-Жол
