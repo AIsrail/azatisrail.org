@@ -100,9 +100,9 @@ export const waNumber = (phone: string) => {
   return d.length === 10 && d.startsWith('0') ? `996${d.slice(1)}` : d;
 };
 
-// Акция в два этапа: до 31 декабря набор Fundan + книга, до 10 января книга с подарками.
+// Акция в два этапа: набор Fundan + книга продлен до 10 января, как и книга с подарками.
 export const PROMO = [
-  { until: '2026-12-31', text: '2 месяца Fundan + книга, 2000 сом' },
+  { until: '2027-01-10', text: '2 месяца Fundan + книга, 2000 сом' },
   { until: '2027-01-10', text: 'книга 1900 сом + подарки (месяц Fundan, подбор 5 возможностей, вебинар)' },
 ];
 export const promoNow = (day: string) => PROMO.filter((x) => day <= x.until);
