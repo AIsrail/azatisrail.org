@@ -1423,6 +1423,46 @@ import Base from '../../layouts/Base.astro';
         el('button', { type: 'button', class: 'tr-btn', text: 'Открыть проект', onclick: function () { pick.click(); } })),
       pick);
   }
+  // перенос концепта в помощник fundan.cc; пока виден только по адресу с ?fundan=1
+  var FUNDAN = /[?&]fundan=1(&|$)/.test(location.search);
+  // имена исполнителей, подпись и рекомендателя не передаём
+  function concept() {
+    function t(v) { return String(v || '').trim(); }
+    var dr = data.draft, list = picked();
+    return {
+      v: 1, src: 'azatisrail.org/3-trees',
+      org: t(dr.org), title: t(dr.title), geo: t(dr.geo), facts: t(dr.facts),
+      problem: t(data.problem), goal: t(data.main),
+      causes: data.causes.map(function (c) { return t(c.c); }).filter(has),
+      effects: data.effects.map(t).filter(has),
+      results: data.results.map(t).filter(has),
+      expected: t(dr.res), monitoring: t(dr.mon), sustainability: t(dr.sus),
+      tasks: list.map(function (i) {
+        var c = data.causes[i];
+        return { cause: t(c.c), task: t(c.goal), steps: c.acts.filter(function (a) { return has(a.what); }).map(function (a) {
+          return { what: t(a.what), ind: t(a.ind), cost: t(a.cost), risk: t(a.risk), sus: t(a.sus), when: t(a.when) };
+        }) };
+      }),
+      total: list.reduce(function (s, i) { return s + sum(data.causes[i].acts); }, 0),
+    };
+  }
+  function fundanUrl() {
+    var bytes = new TextEncoder().encode(JSON.stringify(concept())), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return 'https://fundan.cc/ideas#trees=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fundanCard() {
+    var ready = has(data.problem) && picked().length;
+    var btn = el('button', { type: 'button', class: 'tr-btn main', text: 'Доработать в Fundan', onclick: function () {
+      track('3trees_fundan');
+      window.open(fundanUrl(), '_blank', 'noopener');
+    } });
+    if (!ready) btn.disabled = true;
+    return el('div', { class: 'tr-card' },
+      el('h3', { text: 'Подберите донора и доведите до заявки' }),
+      el('p', { class: 'tr-muted', text: ready ? 'Концепт перенесётся в помощник fundan.cc, там его прочитает ИИ. Имена исполнителей, подпись и рекомендатель остаются здесь.' : 'Сначала впишите проблему и выберите задачи.' }),
+      el('div', { class: 'tr-actions' }, btn));
+  }
   function nextCard() {
     var ul = el('ul', {});
     [['https://fundan.cc/', 'fundan', 'Найдите грант под этот проект', 'fundan.cc: открытые гранты, инвесторы и программы'],
@@ -1482,7 +1522,7 @@ import Base from '../../layouts/Base.astro';
     }
     show();
     trees.insertBefore(el('p', { class: 'tr-taphint', text: 'Нажмите на любую карточку дерева, чтобы исправить.' }), trees.firstChild);
-    return [stats, box, act, views, trees, sheet, nextCard(), clear];
+    return [stats, box, act, views, trees, sheet, FUNDAN ? fundanCard() : null, nextCard(), clear].filter(Boolean);
   }
 
   // пример из руководства: молодёжь села Ак-Жол
