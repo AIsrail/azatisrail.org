@@ -18,7 +18,11 @@
       var k = 'azat_ref', m = 30 * 864e5, v = new URLSearchParams(location.search).get('ref');
       if (v && /^[A-Za-z0-9_-]{1,20}$/.test(v)) localStorage.setItem(k, JSON.stringify({ v: v, t: Date.now() }));
       var s = JSON.parse(localStorage.getItem(k) || 'null');
-      if (s && Date.now() - s.t < m) document.querySelectorAll('.order-form input[name="ref"]').forEach(function (i) { i.value = s.v; });
+      if (!(s && Date.now() - s.t < m)) return;
+      document.querySelectorAll('.order-form input[name="ref"]').forEach(function (i) { i.value = s.v; });
+      // тот же код дописываем в готовое сообщение WhatsApp (кнопки есть по всей странице)
+      var add = function () { document.querySelectorAll('a[data-order-wa]').forEach(function (l) { if (l.href.indexOf('%0A') < 0) l.href += encodeURIComponent('\nКод партнера: ' + s.v); }); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
     } catch (e) {}
   })();
 </script>

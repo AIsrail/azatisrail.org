@@ -30,7 +30,7 @@ const faqLd = {
   mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
 };
 ---
-<Base alternates={{ ru: 'https://azatisrail.org/', en: 'https://azatisrail.org/en/' }} title="Фандрайзинг, гранты и бизнес-консалтинг в Центральной Азии" description="Азат Исраилов — консультант по фандрайзингу из Бишкека: как получить грант для бизнеса и НКО, методология «3 Дерева», книга, курсы, тренинги и каталог 60+ доноров Центральной Азии." jsonLd={faqLd}>
+<Base alternates={{ ru: 'https://azatisrail.org/', en: 'https://azatisrail.org/en/' }} title="Как получить грант для бизнеса и НКО в Кыргызстане" description="Азат Исраилов — консультант по фандрайзингу из Бишкека: как получить грант для бизнеса и НКО, методология «3 Дерева», книга, курсы, тренинги и каталог 60+ доноров Центральной Азии." jsonLd={faqLd}>
 <style>
   /* HERO */
   .hero { position: relative; overflow: hidden; isolation: isolate; background: radial-gradient(120% 90% at 85% 0%, #E2F5E8 0%, var(--bg) 60%); }
@@ -77,6 +77,21 @@ const faqLd = {
   .author img { width: 220px; height: 220px; object-fit: cover; border-radius: 28px; box-shadow: var(--shadow-lg); }
   .author p { font-size: 1.05rem; color: var(--ink-muted); margin-bottom: 1rem; max-width: 40rem; }
 
+  /* PATHS */
+  .paths { list-style: none; padding: 0; border-top: 2px solid var(--ink); }
+  .paths a { display: grid; grid-template-columns: 17rem 1fr auto; gap: 1.5rem; align-items: baseline; padding: 1.25rem 0.25rem; border-bottom: 1px solid var(--border); text-decoration: none; transition: background 0.2s, padding 0.2s; }
+  .paths a:hover { background: var(--bg-card); padding-left: 1rem; padding-right: 1rem; }
+  .paths b { font-family: var(--serif); font-size: 1.2rem; line-height: 1.3; }
+  .paths span { color: var(--ink-muted); font-size: 0.97rem; }
+  .paths i { font-style: normal; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-top: 1rem; }
+  .quotes figure { border-left: 3px solid var(--amber); padding-left: 1.3rem; }
+  .quotes b { font-family: var(--serif); font-size: 2rem; color: var(--accent); line-height: 1.1; }
+  .quotes blockquote { margin: 0.5rem 0; font-size: 1.05rem; line-height: 1.6; }
+  .quotes figcaption { font-size: 0.85rem; color: var(--ink-muted); }
+  .final-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.8rem 1.4rem; margin: 0; }
+  .final-link { color: #fff; font-weight: 600; }
+
   /* GIFTS */
   .gifts { background: #0F2A1E; color: #F1FAF4; position: relative; overflow: hidden; isolation: isolate; }
   .gifts::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(50% 80% at 100% 0%, rgba(91,214,160,.28), transparent 70%), radial-gradient(40% 60% at 0% 100%, rgba(255,176,32,.16), transparent 70%); }
@@ -84,7 +99,7 @@ const faqLd = {
   .gifts h2 { color: #F1FAF4; }
   .gifts h2 em { color: #5BD6A0; }
   .gifts .block-tag { color: #8FE5BF; }
-  .gift-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 2rem; }
+  .gift-grid { display: grid; grid-template-columns: minmax(0, 640px); gap: 1.25rem; margin-top: 2rem; }
   .gift { border: 1px solid rgba(143,229,191,.35); background: rgba(241,250,244,.06); border-radius: 22px; padding: 1.8rem; animation: breathe 6s ease-in-out infinite; }
   .gift:nth-child(2) { animation-delay: -3s; }
   @keyframes breathe { 50% { translate: 0 -8px; } }
@@ -144,7 +159,8 @@ const faqLd = {
     .hero-stage { min-height: 400px; }
     .glass.g1 { left: -2%; top: 10px; }
     .stats-in, .gifts-in { padding-left: 1.25rem; padding-right: 1.25rem; }
-    .cards4, .cards3, .gift-grid { grid-template-columns: 1fr; }
+    .cards4, .cards3, .gift-grid, .quotes { grid-template-columns: 1fr; }
+    .paths a { grid-template-columns: 1fr; gap: 0.35rem; }
     .author { grid-template-columns: 1fr; }
     .stats-in { grid-template-columns: 1fr; }
     .final { padding: 2.2rem 1.25rem; }
@@ -157,13 +173,13 @@ const faqLd = {
   <div class="hero-in">
     <div>
       <span class="pill"><span class="dot"></span>Книга · 2-е издание · 2026</span>
-      <h1>Как привлечь <em>денежный грант</em></h1>
-      <p class="hero-sub">Практическое руководство автора с 18-летним опытом: методология «3 Дерева»®, шаблоны, ИИ-промпты и каталог из более чем 120 источников финансирования. Для бизнеса, стартапов и НКО Центральной Азии.</p>
+      <h1>Как получить <em>грант на свое дело</em></h1>
+      <p class="hero-sub">Книга «Как привлечь денежный грант» показывает, где искать деньги и как составить заявку. Внутри методика «3 Дерева»®, шаблоны, ИИ-промпты и каталог из более чем 120 источников финансирования.</p>
       <div class="hero-cta">
-        <a data-track="guide_hero" href="https://t.me/connect4faq/137" class="btn btn-accent" target="_blank" rel="noopener">Бесплатный путеводитель →</a>
+        <a data-track="book_hero" href="/book/" class="btn btn-accent">Заказать книгу · 1 900 сом →</a>
+        <a data-track="guide_hero" href="https://t.me/connect4faq/137" class="btn btn-ghost" target="_blank" rel="noopener">Бесплатный путеводитель</a>
       </div>
-      <p class="hero-note">Путеводитель по грантам и чек-лист — бесплатно, на русском и кыргызском.</p>
-      <p class="hero-note"><a data-track="book_hero" href="/book" class="all-link">Или заказать книгу · 1 900 сом →</a></p>
+      <p class="hero-note"><a data-track="sample_book_home" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener" class="all-link">Прочитать первые страницы книги</a></p>
     </div>
     <div class="hero-stage">
       <div class="glass g1"><b>232</b><span>страницы практики</span></div>
@@ -183,7 +199,29 @@ const faqLd = {
 
 <div class="wrap">
 
-  <!-- AUTHOR -->
+  <!-- PATHS -->
+  <section class="block reveal">
+    <span class="block-tag">С чего начать</span>
+    <h2 class="block-title" style="margin:0.3rem 0 1.4rem">Что вам нужно <em>сейчас?</em></h2>
+    <ul class="paths">
+      <li><a data-track="path_money" href="/book/"><b>Найти деньги на дело</b><span>Книга: где искать гранты и инвестиции, как подать заявку.</span><i>Книга →</i></a></li>
+      <li><a data-track="path_idea" href="/3-trees/trainer/"><b>Проверить свою идею</b><span>Тренажер «3 Дерева»: шаг за шагом соберите проблему, цель и действия.</span><i>Тренажер →</i></a></li>
+      <li><a data-track="path_learn" href="/trainings/"><b>Научить команду</b><span>Тренинги по фандрайзингу и проектированию, очно и онлайн.</span><i>Тренинги →</i></a></li>
+      <li><a data-track="path_search" href="https://fundan.cc/" target="_blank" rel="noopener"><b>Посмотреть открытые конкурсы</b><span>Fundan: база грантов, инвесторов и программ поддержки.</span><i>Fundan ↗</i></a></li>
+    </ul>
+  </section>
+
+  <!-- REVIEWS -->
+  <section class="block reveal" style="padding-top:0">
+    <span class="block-tag">Читатели книги</span>
+    <div class="quotes">
+      <figure><b>4 млн сом</b><blockquote>С помощью этой книги я, сельская учительница, привлекла более 4 млн сомов грантов и обучила 580 студентов.</blockquote><figcaption>Гульмира Саматова, основательница лавандовой экофермы</figcaption></figure>
+      <figure><b>98 млн сом</b><blockquote>Благодаря методам книги мои клиенты привлекли около 98 миллионов сомов инвестиций.</blockquote><figcaption>Чолпон Шабдыраева, предпринимательница и консультант</figcaption></figure>
+    </div>
+    <p style="margin-top:1.2rem"><a data-track="reviews_home" href="/book/#otzyvy" class="all-link">Все отзывы →</a></p>
+  </section>
+
+<!-- AUTHOR -->
   <section class="block reveal" style="padding-top:0">
     <div class="author">
       <img src="/book-photos/author.webp" alt="Азат Исраилов, автор книги" width="220" height="220" loading="lazy" />
@@ -286,9 +324,9 @@ const faqLd = {
 
   <!-- FINAL CTA -->
   <section class="final">
-    <h2>Начните с бесплатного путеводителя</h2>
-    <p>Путеводитель по грантам и чек-лист с ответами на частые вопросы, на русском и кыргызском.</p>
-    <a data-track="guide_final" href="https://t.me/connect4faq/137" class="btn" target="_blank" rel="noopener">Бесплатный путеводитель →</a>
+    <h2>Новые статьи о грантах в Telegram</h2>
+    <p>Подпишитесь на канал, чтобы видеть разборы и советы по заявкам. Для старта возьмите бесплатный путеводитель и чек-лист на русском и кыргызском.</p>
+    <p class="final-btns"><a data-track="tg_subscribe_home" href="https://t.me/azatisrail" class="btn" target="_blank" rel="noopener">Подписаться в Telegram →</a> <a data-track="guide_final" href="https://t.me/connect4faq/137" class="final-link" target="_blank" rel="noopener">Бесплатный путеводитель ↗</a></p>
   </section>
 </div>
 

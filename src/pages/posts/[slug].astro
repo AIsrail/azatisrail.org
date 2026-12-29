@@ -102,6 +102,13 @@ const icons: Record<string, string> = {
   .next-links { display: flex; flex-wrap: wrap; gap: 0.7rem 1.4rem; align-items: center; }
   .next-links a { color: #8FE5BF; font-size: 0.9rem; }
   .next-links a.next-main { background: #FFB020; color: #0F2A1E; padding: 0.7rem 1.3rem; text-decoration: none; font-weight: 500; }
+  .next-book { display: grid; grid-template-columns: 130px 1fr; gap: 1.5rem; align-items: start; }
+  .next-book img { width: 100%; height: auto; box-shadow: 0 20px 30px -16px #000; }
+  .next-step .next-sub { margin: 1.25rem 0 0; }
+  .next-sub a { color: #8FE5BF; }
+  .post-hint { max-width: 720px; margin: 1.25rem 0 0; font-size: 0.95rem; color: var(--ink-muted); }
+  .post-hint a { color: var(--accent); font-weight: 600; }
+  @media (max-width: 600px) { .next-book { grid-template-columns: 1fr; } .next-book img { width: 110px; } }
   .next-projects { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(91,214,160,0.3); font-size: 0.85rem; color: rgba(241,250,244,0.6); display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
   .next-projects a { color: #8FE5BF; }
 
@@ -137,6 +144,8 @@ const icons: Record<string, string> = {
   )}
 
   <div class="post-lead"><b>Коротко</b><p>{post.data.excerpt}</p></div>
+
+  <p class="post-hint">Есть своя идея? <a data-track="trainer_post_top" href="/3-trees/trainer/">Соберите по ней проект в бесплатном тренажере «3 Дерева»</a>.</p>
 
   {toc.length >= 2 && (
     <nav class="post-toc" aria-label="Оглавление">
@@ -177,12 +186,19 @@ const icons: Record<string, string> = {
   </script>
 
   <div class="next-step">
-    <b>Что дальше</b>
-    <p>Если тема вам близка, посмотрите книгу «Как привлечь денежный грант» или найдите подходящие возможности финансирования.</p>
-    <div class="next-links">
-      <a href="/book/" class="next-main">О книге</a>
-      <a href="https://fundan.cc/" target="_blank" rel="noopener">Найти финансирование на Fundan ↗</a>
+    <div class="next-book">
+      <img src="/book-photos/cover-front.webp" alt="Обложка книги «Как привлечь денежный грант»" width="784" height="1200" loading="lazy" />
+      <div>
+        <b>Где искать деньги и как писать заявку</b>
+        <p>Книга «Как привлечь денежный грант»: 232 страницы, методика «3 Дерева», каталог источников финансирования. 1&nbsp;900&nbsp;сом, в подарок месяц Fundan.cc.</p>
+        <div class="next-links">
+          <a data-track="book_post" href="/book/" class="next-main">Заказать книгу</a>
+          <a data-track="sample_book_post" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener">Первые страницы</a>
+          <a href="https://fundan.cc/" target="_blank" rel="noopener">Открытые конкурсы на Fundan ↗</a>
+        </div>
+      </div>
     </div>
+    <p class="next-sub">Новые статьи выходят в <a data-track="tg_subscribe_post" href="https://t.me/azatisrail" target="_blank" rel="noopener">Telegram-канале</a>.</p>
     <div class="next-projects">
       <span>Другие проекты:</span>
       <a href="https://connect4.pro/" target="_blank" rel="noopener">connect4.pro ↗</a>

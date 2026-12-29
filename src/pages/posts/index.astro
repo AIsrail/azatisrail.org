@@ -10,6 +10,7 @@ const tagLabels: Record<string,string> = { fundraising:'Фандрайзинг',
   .page-title { font-family: var(--serif); font-size: clamp(2rem,4vw,3rem); font-weight: 500; line-height: 1.1; }
   .page-title em { font-style: italic; color: var(--accent); }
   .page-desc { margin-top: 0.75rem; font-size: 0.95rem; color: var(--ink-muted); line-height: 1.75; }
+  .search { width: 100%; max-width: 420px; margin-top: 1.5rem; padding: 0.75rem 1.1rem; font: inherit; border: 1px solid var(--border); border-radius: 100px; background: #fff; }
   .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 1.25rem 0; border-bottom: 1px solid var(--border); }
   .chip { padding: 5px 14px; border: 1px solid var(--border); background: none; font-family: var(--sans); font-size: 0.78rem; color: var(--ink-muted); cursor: pointer; border-radius: 100px; transition: all 0.18s; }
   .chip:hover { border-color: var(--accent-light); color: var(--accent); }
@@ -30,6 +31,7 @@ const tagLabels: Record<string,string> = { fundraising:'Фандрайзинг',
     <h1 class="page-title">Статьи и <em>посты</em></h1>
     <p class="page-desc">Практические материалы по фандрайзингу, управлению проектами и развитию бизнеса.</p>
   </div>
+  <input type="search" id="q" class="search" placeholder="Поиск по статьям: грант, донор, НКО" aria-label="Поиск по статьям" />
   <div class="filters">
     <button class="chip on" data-val="all">Все</button>
     <button class="chip" data-val="fundraising">Фандрайзинг</button>
@@ -49,19 +51,29 @@ const tagLabels: Record<string,string> = { fundraising:'Фандрайзинг',
         <span class="post-date">{new Date(post.data.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}</span>
       </a>
     ))}
+    <p id="none" hidden style="padding:2rem 0;color:var(--ink-muted)">Ничего не нашлось. Попробуйте другое слово.</p>
     {posts.length === 0 && <p style="padding:3rem 0;color:var(--ink-muted)">Посты появятся в ближайшее время.</p>}
   </div>
 </div>
 <script>
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', function() {
-      document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
-      this.classList.add('on');
-      const val = this.dataset.val;
-      document.querySelectorAll('.post-row').forEach(row => {
-        row.classList.toggle('hidden', val !== 'all' && row.dataset.tag !== val);
-      });
+  const q = document.getElementById('q') as HTMLInputElement;
+  let tag = 'all';
+  const apply = () => {
+    const words = q.value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll<HTMLElement>('.post-row').forEach(row => {
+      const ok = (tag === 'all' || row.dataset.tag === tag) && (!words || row.textContent!.toLowerCase().includes(words));
+      row.classList.toggle('hidden', !ok);
+      if (ok) shown++;
     });
-  });
+    document.getElementById('none')!.hidden = shown > 0;
+  };
+  q.addEventListener('input', apply);
+  document.querySelectorAll<HTMLElement>('.chip').forEach(chip => chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+    chip.classList.add('on');
+    tag = chip.dataset.val!;
+    apply();
+  }));
 </script>
 </Base>

@@ -4,6 +4,8 @@ import OrderForm from '../components/OrderForm.astro';
 
 // Кнопка «Хочу книгу»: Telegram открывает бота с готовым текстом, остаётся нажать «Отправить»
 const ORDER_BOT = `https://t.me/c4faq_bot?text=${encodeURIComponent('Здравствуйте, хочу приобрести книгу.')}`;
+// Главный способ заказа: WhatsApp с готовым сообщением (код партнера дописывает OrderForm)
+const ORDER_WA = `https://wa.me/996559271827?text=${encodeURIComponent('Здравствуйте! Хочу заказать книгу «Как привлечь денежный грант». Мой город: ')}`;
 const GIFT_BOT = 'https://t.me/c4faq_bot?start=book';
 const ORDER_EMAIL = 'connect4fund@gmail.com';
 const ORDER_MAILTO = `mailto:${ORDER_EMAIL}?subject=${encodeURIComponent('Заказ книги')}`;
@@ -72,7 +74,7 @@ const reviews = [
 
 const faq = [
   { q: 'Сколько стоит книга «Как привлечь денежный грант»?', a: 'Печатное издание (2-е переработанное и дополненное, 232 страницы) стоит 1 900 сом. Для организаций и групповых заказов от 5 экземпляров действуют скидки.' },
-  { q: 'Где купить книгу?', a: 'Нажмите кнопку «Хочу книгу» (откроется Telegram), оставьте заявку в форме на этой странице, напишите в WhatsApp или на почту connect4fund@gmail.com — доставка по всем регионам Кыргызстана. Для заказов по 10 января 2027 года включительно доставка по Кыргызстану бесплатная.', wa: true },
+  { q: 'Где купить книгу?', a: 'Нажмите «Заказать в WhatsApp», напишите в Telegram, оставьте заявку в форме на этой странице или напишите на почту connect4fund@gmail.com. Доставляем по всем регионам Кыргызстана. Для заказов по 10 января 2027 года включительно доставка по Кыргызстану бесплатная.', wa: true },
   { q: 'Что за подарок от Fundan для покупателей книги?', a: 'Покупатели книги получают один месяц бесплатного доступа к Fundan.cc: это платформа для поиска грантов, инвесторов и других возможностей финансирования. Пришлите скриншот оплаты книги в Telegram по кнопке на этой странице, и получите месяц бесплатного доступа. Для заказов по 10 января 2027 года включительно дарим еще подбор 5 возможностей под вашу задачу и бесплатный онлайн-вебинар.' },
   { q: 'Какие источники финансирования есть в каталоге книги?', a: 'В каталогах книги 123 позиции: 47 международных фондов и организаций, 29 инвестиционных структур и акселераторов, 12 специализированных ресурсов для Центральной Азии, 11 программ льготного финансирования, 9 местных грантовых возможностей, 8 гарантийных и других инструментов поддержки, 7 благотворительных фондов. Не все из них прямые грантодатели: часть даёт консультации, гарантии или помощь в привлечении инвестиций.' },
   { q: 'Для кого подходит руководство?', a: 'Для предпринимателей и стартапов, НКО и организаций, консультантов и тренеров, которые ищут финансирование или хотят научиться писать сильные проектные заявки.' },
@@ -100,7 +102,7 @@ const bookLd = {
 };
 ---
 <Base
-  title="Как привлечь денежный грант — Руководство Азата Исраилова"
+  title="Как получить грант на бизнес и проект: книга «Как привлечь денежный грант»"
   description="2-е издание руководства по фандрайзингу: методология «3 Дерева»®, гранты для бизнеса и НКО, ИИ-инструменты, 123 источника финансирования в каталогах. 1 900 сом и в подарок месяц бесплатного доступа к Fundan.cc."
   type="book"
   image="/book-cover.png"
@@ -153,14 +155,9 @@ const bookLd = {
   .hero-mcover { display: none; }
   .sbar-promo { display: block; font-style: normal; font-size: 0.72rem; color: #FFD98A; }
 
-  /* GIFT BAND */
-  .gband { display: block; background: linear-gradient(100deg, #5BD6A0, #1F7A4D 55%, #FFB020); color: #0F2A1E; text-decoration: none; transition: filter 0.2s; }
-  .gband:hover { filter: brightness(1.06); }
-  .gband-in { display: flex; align-items: center; gap: 1rem; padding-top: 1.1rem; padding-bottom: 1.1rem; }
-  .gband .bk-icon { width: 1.7rem; height: 1.7rem; }
-  .gband-t { flex: 1; font-size: 0.95rem; line-height: 1.5; }
-  .gband-t b { font-weight: 600; }
-  .gband-b { flex-shrink: 0; font-size: 0.78rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid rgba(24,19,15,0.5); padding-bottom: 2px; }
+  .hero-quote { display: block; max-width: 32rem; margin-bottom: 1.3rem; padding: 0.2rem 0 0.2rem 1.1rem; border-left: 3px solid #FFC857; color: #F4FBF6; text-decoration: none; font-family: var(--serif); font-size: 1.1rem; line-height: 1.45; }
+  .hero-quote span { display: block; margin-top: 0.35rem; font-family: var(--sans); font-size: 0.78rem; color: rgba(241,250,244,0.6); }
+  .clist-more { display: none; }
 
   /* VIDEO */
   .video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
@@ -186,14 +183,6 @@ const bookLd = {
   .clist li::before { content: counter(c, decimal-leading-zero); font-family: var(--serif); font-size: 1.5rem; line-height: 1.1; color: var(--accent-light); font-weight: 500; }
   .clist h3 { font-size: 0.95rem; font-weight: 500; line-height: 1.35; margin-bottom: 0.3rem; color: var(--ink); }
   .clist p { font-size: 0.82rem; line-height: 1.65; color: var(--ink-muted); }
-
-  /* GALLERY */
-  .gal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; align-items: start; }
-  .gal-grid figure:nth-child(even) { margin-top: 2.5rem; }
-  .gal-grid button { display: block; position: relative; width: 100%; padding: 0; border: 0; background: var(--bg-card); cursor: zoom-in; overflow: hidden; aspect-ratio: 3 / 4; }
-  .gal-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s; }
-  .gal-grid button:hover img { transform: scale(1.05); }
-  .gal-grid figcaption { margin-top: 0.8rem; font-size: 0.78rem; color: var(--ink-muted); line-height: 1.5; }
 
   /* PAGES STRIP */
   .strip-sec { background: #0F2A1E; color: #F1FAF4; }
@@ -343,8 +332,6 @@ const bookLd = {
 
   @media (max-width: 900px) {
     .bk-wrap { padding: 0 1.25rem; }
-    .gband-in { flex-wrap: wrap; gap: 0.6rem 0.9rem; }
-    .gband-t { flex: 1 1 14rem; font-size: 0.9rem; }
     .author-head { flex-direction: column; align-items: flex-start; gap: 1.1rem; }
     .author-photo { width: 112px; height: 112px; }
     .bk-section { padding: 3.75rem 0; }
@@ -352,10 +339,12 @@ const bookLd = {
     .hero-grid { grid-template-columns: 1fr; gap: 2.5rem; padding: 3rem 0 2.5rem; }
     .hero-text { display: flex; flex-direction: column; align-items: flex-start; }
     .hero-text .hero-eyebrow { margin-bottom: 1rem; }
-    .hero-mcover { display: block; align-self: center; height: 190px; width: auto; margin-bottom: 1.2rem; box-shadow: 0 20px 36px -16px rgba(0,0,0,0.75); }
+    .hero-photo { display: none; }
+    .hero-mcover { display: block; align-self: center; height: 130px; width: auto; margin-bottom: 1.2rem; box-shadow: 0 20px 36px -16px rgba(0,0,0,0.75); }
     .hero-cta { margin-bottom: 1.6rem; width: 100%; gap: 0.8rem; }
-    .hero-sub { order: 1; margin-bottom: 1.4rem; }
-    .hero-sample, .hero-gift { order: 1; }
+    .hero-sub { margin-bottom: 1.2rem; }
+    .clist:not(.all) li:nth-child(n+7) { display: none; }
+    .clist:not(.all) + .clist-more { display: block; width: 100%; margin-top: 1rem; padding: 0.9rem; border: 1px solid var(--accent); background: none; color: var(--accent); font: inherit; cursor: pointer; }
     .hero-photo { padding: 0 0 1rem 1rem; }
     .hero-photo::before { inset: 1rem 1rem 0 0; }
     .hero-stats { grid-template-columns: repeat(2, 1fr); }
@@ -365,8 +354,6 @@ const bookLd = {
     .contents-grid { grid-template-columns: 1fr; gap: 2.5rem; }
     .contents-photo { position: static; max-width: 320px; margin: 0 auto; }
     .clist { grid-template-columns: 1fr; }
-    .gal-grid { grid-template-columns: 1fr 1fr; }
-    .gal-grid figure:nth-child(even) { margin-top: 0; }
     .trees { grid-template-columns: 1fr; }
     .tree { border-right: 0; border-bottom: 1px solid var(--border); }
     .tree:last-child { border-bottom: 0; }
@@ -379,6 +366,8 @@ const bookLd = {
     .final-in { flex-direction: column; align-items: flex-start; padding: 3.5rem 0; }
     .sbar-in { padding: 0.7rem 1.25rem; }
     .sbar-t span { display: none; }
+    .sbar-t { font-size: 0.95rem; }
+    .sbar .btn-gold { width: auto; }
     .faq summary { font-size: 1.12rem; }
   }
   @media (max-width: 520px) {
@@ -387,6 +376,8 @@ const bookLd = {
     .strip figure.wide { width: 300px; }
     .rcard { padding: 2.2rem 1.5rem 1.6rem; }
     .btn-gold { width: 100%; justify-content: space-between; }
+    .btn-gold { padding: 1rem 1.1rem; gap: 0.6rem; letter-spacing: 0.02em; text-transform: none; font-size: 0.98rem; font-weight: 700; }
+    .btn-gold small { white-space: nowrap; }
     .final-r { width: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -399,20 +390,20 @@ const bookLd = {
   <div class="bk-wrap">
     <div class="hero-grid">
       <div class="hero-text">
-        <span class="hero-eyebrow">2-е издание · 2026 · уже в продаже</span>
+        <span class="hero-eyebrow">Книга для тех, кто ищет деньги на проект</span>
         <h1>Как привлечь денежный грант<em>в бизнес, стартап или проект</em></h1>
-        <img class="hero-mcover" src="/book-photos/cover-front.webp" alt="Обложка книги «Как привлечь денежный грант»" width="784" height="1200" loading="lazy" />
-        <p class="hero-sub">Практическое руководство по фандрайзингу с авторской методологией «3 Дерева»®. 232 страницы практики для предпринимателей, НКО и консультантов Центральной Азии.</p>
+        <p class="hero-sub">Разберетесь, где искать грант или инвестиции, и по шагам составите заявку. Для предпринимателей, стартапов и НКО.</p>
+        <img class="hero-mcover" src="/book-photos/cover-front.webp" alt="Обложка книги «Как привлечь денежный грант»" width="784" height="1200" />
         <div class="hero-cta">
-          <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Хочу книгу <small>1 900 сом</small></a>
-          <a href="#inside" class="link-light">Посмотреть, что внутри ↓</a>
+          <a data-track="order_book" data-order-wa href={ORDER_WA} target="_blank" rel="noopener" class="btn-gold">Заказать в WhatsApp <small>1 900 сом</small></a>
+          <a data-track="order_book_tg" href={ORDER_BOT} target="_blank" rel="noopener" class="link-light">или в Telegram</a>
         </div>
-        {promo && <p class="hero-promo" data-promo>Акция: доставка по Кыргызстану бесплатно до 10 января</p>}
-        <p class="hero-note">Откроется Telegram с готовым сообщением, просто отправьте его. Если увидите кнопку «Старт», сначала нажмите ее.</p>
+        {promo && <p class="hero-promo" data-promo>До 10 января доставка по Кыргызстану бесплатно</p>}
+        <a href="#otzyvy" class="hero-quote">«С помощью этой книги я, сельская учительница, привлекла более 4 млн сомов грантов»<span>Гульмира Саматова, основательница лавандовой экофермы</span></a>
         <p class="hero-sample"><a data-track="sample_book_hero" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener" class="link-light">Читать первые страницы бесплатно →</a></p>
         <a href="#gift" class="hero-gift">
           <svg class="bk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
-          <span><b>Подарок читателям:</b> месяц бесплатного доступа к Fundan.cc, где ищут гранты и инвесторов{promo && <span data-promo>. До 10 января еще подбор 5 возможностей и вебинар</span>}</span>
+          <span><b>Подарок к книге:</b> месяц бесплатного доступа к Fundan.cc, где ищут гранты и инвесторов{promo && <span data-promo>. До 10 января еще подбор 5 возможностей и вебинар</span>}</span>
         </a>
       </div>
       <div class="hero-photo">
@@ -425,100 +416,6 @@ const bookLd = {
       <div class="hstat"><b>123</b><span>источника финансирования в каталогах книги</span></div>
       <div class="hstat"><b>30+</b><span>вопросов и ответов</span></div>
       <div class="hstat"><b>4</b><span>страны ЦА, где книгу читают</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- GIFT BAND -->
-<a class="gband" href="#gift">
-  <div class="bk-wrap gband-in">
-    <svg class="bk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
-    <span class="gband-t"><b>Подарок каждому читателю:</b> месяц бесплатного доступа к Fundan.cc</span>
-    <span class="gband-b">Как получить →</span>
-  </div>
-</a>
-
-<!-- VIDEO -->
-<section class="bk-section">
-  <div class="bk-wrap">
-    <span class="bk-tag">Видео</span>
-    <h2 class="bk-title">Книга <em>в движении</em></h2>
-    <div class="video-grid">
-      {videos.map(v => (
-        <div>
-          <button class="vid" data-yt={v.id} aria-label={`Смотреть: ${v.title}`}>
-            <img src={`https://img.youtube.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" width="480" height="360" />
-            <span class="vid-play"></span>
-          </button>
-          <p class="vid-cap">{v.title}</p>
-        </div>
-      ))}
-    </div>
-  </div>
-</section>
-
-<!-- CONTENTS -->
-<section class="contents bk-section" id="inside">
-  <div class="bk-wrap">
-    <div class="contents-grid">
-      <figure class="contents-photo">
-        <button data-zoom="/book-photos/toc-1.webp" aria-label="Увеличить оглавление"><img src="/book-photos/toc-1.webp" alt="Оглавление книги: частые вопросы, разработка проекта, методология «3 Дерева»" loading="lazy" width="900" height="1200" /></button>
-        <figcaption>Оглавление — нажмите, чтобы увеличить</figcaption>
-      </figure>
-      <div>
-        <span class="bk-tag">Содержание</span>
-        <h2 class="bk-title">Что внутри <em>руководства</em></h2>
-        <ol class="clist">
-          {contents.map(([name, desc]) => (
-            <li><div><h3>{name}</h3><p>{desc}</p></div></li>
-          ))}
-        </ol>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- METHOD -->
-<section class="bk-section">
-  <div class="bk-wrap">
-    <span class="bk-tag">Методология</span>
-    <h2 class="bk-title">«3 Дерева»® — логика, <em>которую ищет донор</em></h2>
-    <p class="method-lead">Авторская система, защищённая патентом. Она превращает размытую идею в проект, где проблема, цели и действия связаны между собой, — и именно это отличает заявки, которые поддерживают.</p>
-    <div class="trees">
-      <div class="tree reveal"><span class="tree-n">1</span><h3>Дерево проблем</h3><p>Разбираем причины и последствия, чтобы точно назвать, что именно вы решаете и для кого.</p></div>
-      <div class="tree reveal"><span class="tree-n">2</span><h3>Дерево целей</h3><p>Превращаем проблему в цель, задачи и измеримые ожидаемые результаты.</p></div>
-      <div class="tree reveal"><span class="tree-n">3</span><h3>Дерево действий</h3><p>Выстраиваем шаги и приоритеты, из которых складываются план и бюджет проекта.</p></div>
-    </div>
-    <p style="margin-top:1.5rem"><a href="/3-trees/" style="color:var(--gold,#c9a45c)">Схема из книги и ключевые вопросы методологии →</a></p>
-  </div>
-</section>
-
-<!-- GALLERY -->
-<section class="bk-section" style="padding-top:0">
-  <div class="bk-wrap">
-    <span class="bk-tag">Вблизи</span>
-    <h2 class="bk-title">Книга <em>в руках</em></h2>
-    <div class="gal-grid">
-      <figure><button data-zoom="/book-photos/cover-front.webp"><img src="/book-photos/cover-front.webp" alt="Обложка книги «Как привлечь денежный грант»" loading="lazy" width="784" height="1200" /></button><figcaption>Обложка, 2-е переработанное и дополненное издание</figcaption></figure>
-      <figure><button data-zoom="/book-photos/back-cover.webp"><img src="/book-photos/back-cover.webp" alt="Задняя обложка книги: 260 000 источников грантового финансирования в мире, отзывы читателей" loading="lazy" width="900" height="1200" /></button><figcaption>260 000 источников грантов в мире — книга про то, как достать свой</figcaption></figure>
-      <figure><button data-zoom="/book-photos/pages-fan.webp"><img src="/book-photos/pages-fan.webp" alt="Страницы книги «Как привлечь денежный грант»" loading="lazy" width="900" height="1200" /></button><figcaption>232 страницы практики</figcaption></figure>
-      <figure><button data-zoom="/book-photos/toc-2.webp"><img src="/book-photos/toc-2.webp" alt="Оглавление: ресурсы, искусственный интеллект, готовые промпты, примеры проектов" loading="lazy" width="900" height="1200" /></button><figcaption>Ресурсы, ИИ, готовые промпты, примеры проектов</figcaption></figure>
-    </div>
-  </div>
-</section>
-
-<!-- PAGES STRIP -->
-<section class="strip-sec bk-section">
-  <div class="bk-wrap">
-    <span class="bk-tag">Страницы книги</span>
-    <h2 class="bk-title">Заглянуть <em>внутрь</em></h2>
-    <p class="strip-note">Листайте вбок · нажмите на страницу, чтобы увеличить</p>
-    <div class="strip">
-      <figure><button data-zoom="/book-photos/inside-1.webp"><img src="/book-photos/inside-1.webp" alt="Страница книги: источники финансирования и 5 компонентов проекта" loading="lazy" width="441" height="613" /></button><figcaption>Источники и компоненты проекта</figcaption></figure>
-      <figure><button data-zoom="/book-photos/inside-2.webp"><img src="/book-photos/inside-2.webp" alt="Страница книги: проблема и её решение в иллюстрациях" loading="lazy" width="439" height="614" /></button><figcaption>Проблема и решение</figcaption></figure>
-      <figure class="wide"><button data-zoom="/book-photos/inside-3.webp"><img src="/book-photos/inside-3.webp" alt="Схема «3 Дерева» — проектный цикл" loading="lazy" width="786" height="600" /></button><figcaption>Схема «3 Дерева» и проектный цикл</figcaption></figure>
-      <figure><button data-zoom="/book-photos/inside-4.webp"><img src="/book-photos/inside-4.webp" alt="Страница книги: раздел «Разработка проекта»" loading="lazy" width="434" height="615" /></button><figcaption>Разработка проекта</figcaption></figure>
-      <figure><button data-zoom="/book-photos/inside-5.webp"><img src="/book-photos/inside-5.webp" alt="Страница книги: 10 шагов от идеи до подачи заявки" loading="lazy" width="437" height="611" /></button><figcaption>10 шагов от идеи до заявки</figcaption></figure>
     </div>
   </div>
 </section>
@@ -549,6 +446,90 @@ const bookLd = {
     addEventListener('load', function () { setTimeout(toReviews, 50); });
   }
 </script>
+
+<!-- CONTENTS -->
+<section class="contents bk-section" id="inside">
+  <div class="bk-wrap">
+    <div class="contents-grid">
+      <figure class="contents-photo">
+        <button data-zoom="/book-photos/toc-1.webp" aria-label="Увеличить оглавление"><img src="/book-photos/toc-1.webp" alt="Оглавление книги: частые вопросы, разработка проекта, методология «3 Дерева»" loading="lazy" width="900" height="1200" /></button>
+        <figcaption>Оглавление — нажмите, чтобы увеличить</figcaption>
+      </figure>
+      <div>
+        <span class="bk-tag">Содержание</span>
+        <h2 class="bk-title">Что внутри <em>руководства</em></h2>
+        <ol class="clist" id="clist">
+          {contents.map(([name, desc]) => (
+            <li><div><h3>{name}</h3><p>{desc}</p></div></li>
+          ))}
+        </ol>
+        <button type="button" class="clist-more" id="clist-more">Показать все 12 разделов</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGES STRIP -->
+<section class="strip-sec bk-section">
+  <div class="bk-wrap">
+    <span class="bk-tag">Страницы книги</span>
+    <h2 class="bk-title">Заглянуть <em>внутрь</em></h2>
+    <p class="strip-note">Листайте вбок · нажмите на страницу, чтобы увеличить</p>
+    <div class="strip">
+      <figure><button data-zoom="/book-photos/inside-1.webp"><img src="/book-photos/inside-1.webp" alt="Страница книги: источники финансирования и 5 компонентов проекта" loading="lazy" width="441" height="613" /></button><figcaption>Источники и компоненты проекта</figcaption></figure>
+      <figure><button data-zoom="/book-photos/inside-2.webp"><img src="/book-photos/inside-2.webp" alt="Страница книги: проблема и её решение в иллюстрациях" loading="lazy" width="439" height="614" /></button><figcaption>Проблема и решение</figcaption></figure>
+      <figure class="wide"><button data-zoom="/book-photos/inside-3.webp"><img src="/book-photos/inside-3.webp" alt="Схема «3 Дерева» — проектный цикл" loading="lazy" width="786" height="600" /></button><figcaption>Схема «3 Дерева» и проектный цикл</figcaption></figure>
+      <figure><button data-zoom="/book-photos/inside-4.webp"><img src="/book-photos/inside-4.webp" alt="Страница книги: раздел «Разработка проекта»" loading="lazy" width="434" height="615" /></button><figcaption>Разработка проекта</figcaption></figure>
+      <figure><button data-zoom="/book-photos/inside-5.webp"><img src="/book-photos/inside-5.webp" alt="Страница книги: 10 шагов от идеи до подачи заявки" loading="lazy" width="437" height="611" /></button><figcaption>10 шагов от идеи до заявки</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- BUY -->
+<section class="bk-section" id="buy">
+  <div class="bk-wrap">
+    <span class="bk-tag">Как купить · 1 900 сом</span>
+    <h2 class="bk-title">Заказать <em>книгу</em></h2>
+    <div class="buy-grid">
+      <div class="shop">
+        <div class="shop-row">
+          <h3>Заказ с доставкой</h3>
+          {promo && <p data-promo style="margin-bottom:0.7rem"><b>Акция: для заказов по 10 января включительно доставка по всему Кыргызстану бесплатная.</b></p>}
+          <p>Печатное издание — <b>1 900 сом</b>. Доставка по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
+          <p style="margin-top:1rem"><a data-track="order_book" data-order-wa href={ORDER_WA} class="btn-gold" target="_blank" rel="noopener">Заказать в WhatsApp →</a></p>
+          <p style="margin-top:0.8rem">Или <a data-track="order_book_tg" href={ORDER_BOT} target="_blank" rel="noopener">в Telegram</a>: сообщение уже готово, отправьте его. Если увидите кнопку «Старт», сначала нажмите ее.</p>
+          <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
+          <p style="margin-top:0.8rem;font-size:0.9rem">Условия заказа, доставки и возврата — в <a href="/oferta/">публичной оферте</a>. Как мы обращаемся с вашими данными — в <a href="/privacy/">политике конфиденциальности</a>.</p>
+        </div>
+        <div class="shop-row" id="order">
+          <h3>Или оставьте заявку здесь</h3>
+          <p style="font-size:0.9rem">Напишем вам и договоримся о доставке.</p>
+          <OrderForm />
+        </div>
+        <div class="shop-row">
+          <h3>Группам и организациям</h3>
+          <p>От 5 экземпляров скидка 10%: 1 710 сом за книгу. Организациям выставляем счёт и подписываем договор. На электронную версию для группы тоже есть скидка. Партнёрство для вузов, ассоциаций, банков и НКО — напишите в <a data-track="whatsapp_book" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +996 559 27 18 27</a>.</p>
+        </div>
+        <div class="shop-row" id="partners">
+          <h3>Партнёрам: 15% с каждой книги</h3>
+          <p>Рассказываете о книге студентам, коллегам или подписчикам? С каждой оплаченной книги вам причитается 15%, то есть 285 сом с экземпляра за 1 900 сом.</p>
+          <p style="margin-top:0.8rem">Напишите в <a data-track="whatsapp_partner" href={`${WHATSAPP}?text=${encodeURIComponent('Здравствуйте! Хочу стать партнёром по книге, выдайте мне личную ссылку.')}`} target="_blank" rel="noopener">WhatsApp</a>, и я пришлю вам личную ссылку с вашим кодом. Каждый, кто закажет книгу по ней, записывается за вами. Выплату перевожу сразу после оплаты книги покупателем.</p>
+        </div>
+      </div>
+      <div class="free">
+        <span class="bk-tag">Не уверены?</span>
+        <h3>Сначала попробуйте бесплатно</h3>
+        <p>На основе книги подготовлены бесплатный путеводитель по грантам и чек-лист с ответами на частые вопросы — на русском и кыргызском. Они дадут общее представление о грантах, типичных ошибках и первых шагах. Можно делиться с коллегами.</p>
+        <div class="free-links">
+          <a data-track="guide_book" href={GUIDE} target="_blank" rel="noopener">Бесплатный путеводитель <span>↗</span></a>
+          <a data-track="checklist_book" href={CHECKLIST} target="_blank" rel="noopener">Чек-лист: частые вопросы о грантах <span>↗</span></a>
+          <a data-track="sample_book_free" href="/downloads/kniga-otryvok.pdf" target="_blank" rel="noopener">Первые страницы книги <span>PDF</span></a>
+          <a data-track="trainer_book" href="/3-trees/trainer/">Тренажер «3 Дерева»: соберите свой проект <span>→</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- FUNDAN GIFT -->
 <section class="gift" id="gift">
@@ -587,47 +568,37 @@ const bookLd = {
   </div>
 </section>
 
-<!-- BUY -->
-<section class="bk-section" id="buy">
+<!-- VIDEO -->
+<section class="bk-section">
   <div class="bk-wrap">
-    <span class="bk-tag">Как купить</span>
-    <h2 class="bk-title">Заказать <em>книгу</em></h2>
-    <div class="buy-grid">
-      <div class="shop">
-        <div class="shop-row">
-          <h3>Заказ с доставкой</h3>
-          {promo && <p data-promo style="margin-bottom:0.7rem"><b>Акция: для заказов по 10 января включительно доставка по всему Кыргызстану бесплатная.</b></p>}
-          <p>Печатное издание — <b>1 900 сом</b>. Доставка по всем регионам Кыргызстана, в южные микрорайоны Бишкека — бесплатно.</p>
-          <p style="margin-top:1rem"><a data-track="order_book_tg" href={ORDER_BOT} class="btn-gold" target="_blank" rel="noopener">Хочу книгу →</a></p>
-          <p style="margin-top:0.8rem;font-size:0.9rem">Откроется Telegram с готовым сообщением, просто отправьте его. Если увидите кнопку «Старт», сначала нажмите ее.</p>
-          <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
-          <p style="margin-top:0.8rem;font-size:0.9rem">Условия заказа, доставки и возврата — в <a href="/oferta/">публичной оферте</a>. Как мы обращаемся с вашими данными — в <a href="/privacy/">политике конфиденциальности</a>.</p>
+    <span class="bk-tag">Видео</span>
+    <h2 class="bk-title">Книга <em>в движении</em></h2>
+    <div class="video-grid">
+      {videos.map(v => (
+        <div>
+          <button class="vid" data-yt={v.id} aria-label={`Смотреть: ${v.title}`}>
+            <img src={`https://img.youtube.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" width="480" height="360" />
+            <span class="vid-play"></span>
+          </button>
+          <p class="vid-cap">{v.title}</p>
         </div>
-        <div class="shop-row" id="order">
-          <h3>Или оставьте заявку здесь</h3>
-          <p style="font-size:0.9rem">Напишем вам и договоримся о доставке.</p>
-          <OrderForm />
-        </div>
-        <div class="shop-row">
-          <h3>Группам и организациям</h3>
-          <p>От 5 экземпляров скидка 10%: 1 710 сом за книгу. Организациям выставляем счёт и подписываем договор. На электронную версию для группы тоже есть скидка. Партнёрство для вузов, ассоциаций, банков и НКО — напишите в <a data-track="whatsapp_book" href={WHATSAPP} target="_blank" rel="noopener">WhatsApp +996 559 27 18 27</a>.</p>
-        </div>
-        <div class="shop-row" id="partners">
-          <h3>Партнёрам: 15% с каждой книги</h3>
-          <p>Рассказываете о книге студентам, коллегам или подписчикам? С каждой оплаченной книги вам причитается 15%, то есть 285 сом с экземпляра за 1 900 сом.</p>
-          <p style="margin-top:0.8rem">Напишите в <a data-track="whatsapp_partner" href={`${WHATSAPP}?text=${encodeURIComponent('Здравствуйте! Хочу стать партнёром по книге, выдайте мне личную ссылку.')}`} target="_blank" rel="noopener">WhatsApp</a>, и я пришлю вам личную ссылку с вашим кодом. Каждый, кто закажет книгу по ней, записывается за вами. Выплату перевожу сразу после оплаты книги покупателем.</p>
-        </div>
-      </div>
-      <div class="free">
-        <span class="bk-tag">Не уверены?</span>
-        <h3>Сначала попробуйте бесплатно</h3>
-        <p>На основе книги подготовлены бесплатный путеводитель по грантам и чек-лист с ответами на частые вопросы — на русском и кыргызском. Они дадут общее представление о грантах, типичных ошибках и первых шагах. Можно делиться с коллегами.</p>
-        <div class="free-links">
-          <a data-track="guide_book" href={GUIDE} target="_blank" rel="noopener">Бесплатный путеводитель <span>↗</span></a>
-          <a data-track="checklist_book" href={CHECKLIST} target="_blank" rel="noopener">Чек-лист: частые вопросы о грантах <span>↗</span></a>
-        </div>
-      </div>
+      ))}
     </div>
+  </div>
+</section>
+
+<!-- METHOD -->
+<section class="bk-section">
+  <div class="bk-wrap">
+    <span class="bk-tag">Методология</span>
+    <h2 class="bk-title">«3 Дерева»® — логика, <em>которую ищет донор</em></h2>
+    <p class="method-lead">Авторская система, защищённая патентом. Она превращает размытую идею в проект, где проблема, цели и действия связаны между собой, — и именно это отличает заявки, которые поддерживают.</p>
+    <div class="trees">
+      <div class="tree reveal"><span class="tree-n">1</span><h3>Дерево проблем</h3><p>Разбираем причины и последствия, чтобы точно назвать, что именно вы решаете и для кого.</p></div>
+      <div class="tree reveal"><span class="tree-n">2</span><h3>Дерево целей</h3><p>Превращаем проблему в цель, задачи и измеримые ожидаемые результаты.</p></div>
+      <div class="tree reveal"><span class="tree-n">3</span><h3>Дерево действий</h3><p>Выстраиваем шаги и приоритеты, из которых складываются план и бюджет проекта.</p></div>
+    </div>
+    <p style="margin-top:1.5rem"><a href="/3-trees/" style="color:var(--gold,#c9a45c)">Схема из книги и ключевые вопросы методологии →</a></p>
   </div>
 </section>
 
@@ -688,10 +659,11 @@ const bookLd = {
     <div class="final-in">
       <div>
         <h2>Книга уже <em>в продаже — 1 900 сом</em></h2>
-        <p>Напишите в Telegram или на почту — договоримся о доставке. {promo && <b data-promo>До 10 января доставка по Кыргызстану бесплатно. </b>}И не забудьте про подарок: месяц Fundan по чеку.</p>
+        <p>Напишите в WhatsApp или Telegram, договоримся о доставке. {promo && <b data-promo>До 10 января доставка по Кыргызстану бесплатно. </b>}И не забудьте про подарок: месяц Fundan по чеку.</p>
       </div>
       <div class="final-r">
-        <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold">Хочу книгу →</a>
+        <a data-track="order_book" data-order-wa href={ORDER_WA} target="_blank" rel="noopener" class="btn-gold">Заказать в WhatsApp →</a>
+        <a data-track="order_book_tg" href={ORDER_BOT} target="_blank" rel="noopener" class="link-light">Заказать в Telegram</a>
         <a data-track="guide_book" href={GUIDE} class="link-light" target="_blank" rel="noopener">Бесплатный путеводитель ↗</a>
       </div>
     </div>
@@ -701,8 +673,8 @@ const bookLd = {
 <!-- STICKY BAR -->
 <div class="sbar" id="sbar" aria-hidden="true">
   <div class="sbar-in">
-    <div class="sbar-t">Как привлечь денежный грант<span>1 900 сом · в подарок месяц Fundan</span>{promo && <em class="sbar-promo" data-promo>Доставка бесплатно до 10 января</em>}</div>
-    <a data-track="order_book" href={ORDER_BOT} target="_blank" rel="noopener" class="btn-gold" tabindex="-1">Хочу книгу →</a>
+    <div class="sbar-t">Книга о грантах · 1&nbsp;900&nbsp;сом<span>в подарок месяц Fundan</span>{promo && <em class="sbar-promo" data-promo>Доставка бесплатно до 10 января</em>}</div>
+    <a data-track="order_book" data-order-wa href={ORDER_WA} target="_blank" rel="noopener" class="btn-gold" tabindex="-1">Заказать →</a>
   </div>
 </div>
 
@@ -723,6 +695,11 @@ const bookLd = {
       f.title = btn.getAttribute('aria-label') || 'Видео';
       btn.replaceChildren(f);
     }, { once: true });
+  });
+
+  document.getElementById('clist-more')!.addEventListener('click', (e) => {
+    document.getElementById('clist')!.classList.add('all');
+    (e.currentTarget as HTMLElement).remove();
   });
 
   const lb = document.getElementById('lb') as HTMLDialogElement;
