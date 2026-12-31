@@ -7,6 +7,7 @@ const posts = defineCollection({
     date: z.string(),
     tag: z.string(),
     excerpt: z.string(),
+    subtitle: z.string().optional(),
     short: z.array(z.string()).optional(),
     image: z.string().optional(),
     imageAlt: z.string().optional(),

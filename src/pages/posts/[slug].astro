@@ -140,6 +140,7 @@ const icons: Record<string, string> = {
     <a href="/posts" class="post-back">← Все посты</a>
     <span class="post-tag">{tagLabels[post.data.tag] ?? post.data.tag}</span>
     <h1 class="post-title">{post.data.title}</h1>
+    {post.data.subtitle && <p style="font-size:1.2rem;line-height:1.45;margin:0 0 1rem">{post.data.subtitle}</p>}
     <div class="post-meta">
       <span>{new Date(post.data.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})}</span>
       <span>{readMin} мин чтения</span>
