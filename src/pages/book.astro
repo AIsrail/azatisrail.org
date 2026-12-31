@@ -75,7 +75,7 @@ const reviews = [
 const faq = [
   { q: 'Сколько стоит книга «Как привлечь денежный грант»?', a: 'Печатное издание (2-е переработанное и дополненное, 232 страницы) стоит 1 900 сом. Для организаций и групповых заказов от 5 экземпляров действуют скидки.' },
   { q: 'Где купить книгу?', a: 'Нажмите «Заказать в WhatsApp», напишите в Telegram, оставьте заявку в форме на этой странице или напишите на почту connect4fund@gmail.com. Доставляем по всем регионам Кыргызстана. Для заказов по 10 января 2027 года включительно доставка по Кыргызстану бесплатная.', wa: true },
-  { q: 'Что за подарок от Fundan для покупателей книги?', a: 'Покупатели книги получают один месяц бесплатного доступа к Fundan.cc: это платформа для поиска грантов, инвесторов и других возможностей финансирования. Пришлите скриншот оплаты книги в Telegram по кнопке на этой странице, и получите месяц бесплатного доступа. Для заказов по 10 января 2027 года включительно дарим еще подбор 5 возможностей под вашу задачу и бесплатный онлайн-вебинар.' },
+  { q: 'Что за подарок от Fundan для покупателей книги?', a: 'Покупатели книги получают один месяц бесплатного доступа к Fundan.cc: это платформа для поиска грантов, инвесторов и других возможностей финансирования. Если вы заказали в WhatsApp или через форму, код придет в WhatsApp после оплаты. Если заказали в Telegram, пришлите боту скриншот оплаты. Для заказов по 10 января 2027 года включительно дарим еще подбор 5 возможностей под вашу задачу и бесплатный онлайн-вебинар.' },
   { q: 'Какие источники финансирования есть в каталоге книги?', a: 'В каталогах книги 123 позиции: 47 международных фондов и организаций, 29 инвестиционных структур и акселераторов, 12 специализированных ресурсов для Центральной Азии, 11 программ льготного финансирования, 9 местных грантовых возможностей, 8 гарантийных и других инструментов поддержки, 7 благотворительных фондов. Не все из них прямые грантодатели: часть даёт консультации, гарантии или помощь в привлечении инвестиций.' },
   { q: 'Для кого подходит руководство?', a: 'Для предпринимателей и стартапов, НКО и организаций, консультантов и тренеров, которые ищут финансирование или хотят научиться писать сильные проектные заявки.' },
   { q: 'Что такое методология «3 Дерева»®?', a: 'Авторская логическая модель Азата Исраилова для разработки проектов и заявок: дерево проблем, дерево целей и дерево действий. Помогает выстроить связь между проблемой, действиями и результатом, которую ищет донор.' },
@@ -316,6 +316,25 @@ const bookLd = {
   .final p { font-size: 0.95rem; color: rgba(241,250,244,0.6); }
   .final-r { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; flex-shrink: 0; }
 
+  /* FOLDED BLOCKS */
+  .fold-sec { padding: 0; }
+  .fold-sec:first-of-type { padding-top: 2rem; }
+  .fold { border-top: 1px solid var(--border); padding: 1.4rem 0; }
+  .fold summary { cursor: pointer; list-style: none; position: relative; padding-right: 3rem; }
+  .fold summary::-webkit-details-marker { display: none; }
+  .fold summary::after { content: '+'; position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); font-size: 1.8rem; font-weight: 300; color: var(--accent); }
+  .fold[open] summary::after { content: '−'; }
+  .fold summary .bk-tag { margin-bottom: 0.3rem; }
+  .fold-t { font-family: var(--serif); font-size: 1.6rem; line-height: 1.2; }
+  .fold-t em { font-style: italic; color: var(--accent); }
+  .fold[open] summary { margin-bottom: 1.8rem; }
+  .fold .method-lead { margin-top: 0; }
+  .rev-more { display: none; }
+  .buy-grid { grid-template-areas: "main free" "more free"; row-gap: 0; align-items: start; }
+  .shop-main { grid-area: main; }
+  .shop-more { grid-area: more; border-top: 0; }
+  .buy-grid .free { grid-area: free; }
+
   /* STICKY BAR */
   .sbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; background: rgba(18,14,11,0.96); backdrop-filter: blur(10px); border-top: 1px solid rgba(91,214,160,0.4); transform: translateY(110%); transition: transform 0.35s ease; }
   .sbar.on { transform: none; }
@@ -340,7 +359,7 @@ const bookLd = {
     .hero-text { display: flex; flex-direction: column; align-items: flex-start; }
     .hero-text .hero-eyebrow { margin-bottom: 1rem; }
     .hero-photo { display: none; }
-    .hero-mcover { display: block; align-self: center; height: 130px; width: auto; margin-bottom: 1.2rem; box-shadow: 0 20px 36px -16px rgba(0,0,0,0.75); }
+    .hero-mcover { display: block; align-self: center; height: 220px; width: auto; margin-bottom: 1.2rem; box-shadow: 0 20px 36px -16px rgba(0,0,0,0.75); }
     .hero-cta { margin-bottom: 1.6rem; width: 100%; gap: 0.8rem; }
     .hero-sub { margin-bottom: 1.2rem; }
     .clist:not(.all) li:nth-child(n+7) { display: none; }
@@ -359,7 +378,12 @@ const bookLd = {
     .tree:last-child { border-bottom: 0; }
     .rev-grid { grid-template-columns: 1fr; }
     .gift-box { grid-template-columns: 1fr; gap: 2.5rem; padding: 3.5rem 0; }
-    .buy-grid { grid-template-columns: 1fr; }
+    .buy-grid { grid-template-columns: 1fr; grid-template-areas: "main" "free" "more"; }
+    .shop-more { border-top: 1px solid var(--border); margin-top: 1.5rem; }
+    .buy-grid .free { margin-top: 1.5rem; }
+    .contents-photo { display: none; }
+    .rev-grid:not(.all) .rcard:nth-child(n+3) { display: none; }
+    .rev-grid:not(.all) + .rev-more { display: block; width: 100%; margin-top: 1rem; padding: 0.9rem; border: 1px solid var(--accent); background: none; color: var(--accent); font: inherit; cursor: pointer; }
     .author { grid-template-columns: 1fr; }
     .author-l { border-right: 0; border-bottom: 1px solid var(--border); padding: 2rem 1.5rem; }
     .author-r { padding: 2rem 1.5rem; }
@@ -425,7 +449,7 @@ const bookLd = {
   <div class="bk-wrap">
     <span class="bk-tag">Отзывы</span>
     <h2 class="bk-title">Что говорят <em>читатели</em></h2>
-    <div class="rev-grid">
+    <div class="rev-grid" id="rev-grid">
       {reviews.map(r => (
         <article class={`rcard reveal ${r.metric ? '' : 'nometric'}`}>
           {r.metric && <div class="rmetric"><b>{r.metric}</b><span>{r.metricLabel}</span></div>}
@@ -435,6 +459,7 @@ const bookLd = {
         </article>
       ))}
     </div>
+    <button type="button" class="rev-more" id="rev-more">Показать все отзывы</button>
   </div>
 </section>
 
@@ -469,29 +494,13 @@ const bookLd = {
   </div>
 </section>
 
-<!-- PAGES STRIP -->
-<section class="strip-sec bk-section">
-  <div class="bk-wrap">
-    <span class="bk-tag">Страницы книги</span>
-    <h2 class="bk-title">Заглянуть <em>внутрь</em></h2>
-    <p class="strip-note">Листайте вбок · нажмите на страницу, чтобы увеличить</p>
-    <div class="strip">
-      <figure><button data-zoom="/book-photos/inside-1.webp"><img src="/book-photos/inside-1.webp" alt="Страница книги: источники финансирования и 5 компонентов проекта" loading="lazy" width="441" height="613" /></button><figcaption>Источники и компоненты проекта</figcaption></figure>
-      <figure><button data-zoom="/book-photos/inside-2.webp"><img src="/book-photos/inside-2.webp" alt="Страница книги: проблема и её решение в иллюстрациях" loading="lazy" width="439" height="614" /></button><figcaption>Проблема и решение</figcaption></figure>
-      <figure class="wide"><button data-zoom="/book-photos/inside-3.webp"><img src="/book-photos/inside-3.webp" alt="Схема «3 Дерева» — проектный цикл" loading="lazy" width="786" height="600" /></button><figcaption>Схема «3 Дерева» и проектный цикл</figcaption></figure>
-      <figure><button data-zoom="/book-photos/inside-4.webp"><img src="/book-photos/inside-4.webp" alt="Страница книги: раздел «Разработка проекта»" loading="lazy" width="434" height="615" /></button><figcaption>Разработка проекта</figcaption></figure>
-      <figure><button data-zoom="/book-photos/inside-5.webp"><img src="/book-photos/inside-5.webp" alt="Страница книги: 10 шагов от идеи до подачи заявки" loading="lazy" width="437" height="611" /></button><figcaption>10 шагов от идеи до заявки</figcaption></figure>
-    </div>
-  </div>
-</section>
-
 <!-- BUY -->
 <section class="bk-section" id="buy">
   <div class="bk-wrap">
     <span class="bk-tag">Как купить · 1 900 сом</span>
     <h2 class="bk-title">Заказать <em>книгу</em></h2>
     <div class="buy-grid">
-      <div class="shop">
+      <div class="shop shop-main">
         <div class="shop-row">
           <h3>Заказ с доставкой</h3>
           {promo && <p data-promo style="margin-bottom:0.7rem"><b>Акция: для заказов по 10 января включительно доставка по всему Кыргызстану бесплатная.</b></p>}
@@ -501,6 +510,8 @@ const bookLd = {
           <p style="margin-top:0.8rem">Или на почту: <a data-track="order_book_email" href={ORDER_MAILTO}>{ORDER_EMAIL}</a></p>
           <p style="margin-top:0.8rem;font-size:0.9rem">Условия заказа, доставки и возврата — в <a href="/oferta/">публичной оферте</a>. Как мы обращаемся с вашими данными — в <a href="/privacy/">политике конфиденциальности</a>.</p>
         </div>
+      </div>
+      <div class="shop shop-more">
         <div class="shop-row" id="order">
           <h3>Или оставьте заявку здесь</h3>
           <p style="font-size:0.9rem">Напишем вам и договоримся о доставке.</p>
@@ -549,7 +560,7 @@ const bookLd = {
         </ul>
         <p class="gift-price"><b>Бесплатно</b> для читателей книги</p>
         <div class="gift-cta">
-          <a href={GIFT_BOT} class="btn-gold" target="_blank" rel="noopener">Получить месяц →</a>
+          <a href={GIFT_BOT} class="btn-gold" target="_blank" rel="noopener">Получить месяц в Telegram →</a>
           <a href={FUNDAN} class="link-light" target="_blank" rel="noopener">Открыть Fundan ↗</a>
         </div>
       </div>
@@ -561,18 +572,34 @@ const bookLd = {
         <ol class="gift-steps">
           <li><div><b>Купите книгу</b><span>Закажите книгу онлайн на этой странице.</span></div></li>
           <li><div><b>Сохраните чек об оплате</b><span>Подойдёт скриншот перевода или фото чека.</span></div></li>
-          <li><div><b>Отправьте чек боту</b><span>Пришлите скриншот оплаты книги в Telegram по кнопке на этой странице, и получите месяц бесплатного доступа.</span></div></li>
+          <li><div><b>Получите код доступа</b><span>Заказали в WhatsApp или через форму? Код на месяц Fundan пришлем в WhatsApp после оплаты. Заказали в Telegram: отправьте боту скриншот оплаты.</span></div></li>
         </ol>
       </div>
     </div>
   </div>
 </section>
 
-<!-- VIDEO -->
-<section class="bk-section">
+<!-- PAGES STRIP -->
+<section class="strip-sec bk-section">
   <div class="bk-wrap">
-    <span class="bk-tag">Видео</span>
-    <h2 class="bk-title">Книга <em>в движении</em></h2>
+    <span class="bk-tag">Страницы книги</span>
+    <h2 class="bk-title">Заглянуть <em>внутрь</em></h2>
+    <p class="strip-note">Листайте вбок · нажмите на страницу, чтобы увеличить</p>
+    <div class="strip">
+      <figure><button data-zoom="/book-photos/inside-1.webp"><img src="/book-photos/inside-1.webp" alt="Страница книги: источники финансирования и 5 компонентов проекта" loading="lazy" width="441" height="613" /></button><figcaption>Источники и компоненты проекта</figcaption></figure>
+      <figure><button data-zoom="/book-photos/inside-2.webp"><img src="/book-photos/inside-2.webp" alt="Страница книги: проблема и её решение в иллюстрациях" loading="lazy" width="439" height="614" /></button><figcaption>Проблема и решение</figcaption></figure>
+      <figure class="wide"><button data-zoom="/book-photos/inside-3.webp"><img src="/book-photos/inside-3.webp" alt="Схема «3 Дерева» — проектный цикл" loading="lazy" width="786" height="600" /></button><figcaption>Схема «3 Дерева» и проектный цикл</figcaption></figure>
+      <figure><button data-zoom="/book-photos/inside-4.webp"><img src="/book-photos/inside-4.webp" alt="Страница книги: раздел «Разработка проекта»" loading="lazy" width="434" height="615" /></button><figcaption>Разработка проекта</figcaption></figure>
+      <figure><button data-zoom="/book-photos/inside-5.webp"><img src="/book-photos/inside-5.webp" alt="Страница книги: 10 шагов от идеи до подачи заявки" loading="lazy" width="437" height="611" /></button><figcaption>10 шагов от идеи до заявки</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- VIDEO -->
+<section class="fold-sec">
+  <div class="bk-wrap">
+    <details class="fold">
+      <summary><span class="bk-tag">Видео</span><span class="fold-t">Книга <em>в движении</em></span></summary>
     <div class="video-grid">
       {videos.map(v => (
         <div>
@@ -584,14 +611,15 @@ const bookLd = {
         </div>
       ))}
     </div>
+    </details>
   </div>
 </section>
 
 <!-- METHOD -->
-<section class="bk-section">
+<section class="fold-sec">
   <div class="bk-wrap">
-    <span class="bk-tag">Методология</span>
-    <h2 class="bk-title">«3 Дерева»® — логика, <em>которую ищет донор</em></h2>
+    <details class="fold">
+      <summary><span class="bk-tag">Методология</span><span class="fold-t">«3 Дерева»® — логика, <em>которую ищет донор</em></span></summary>
     <p class="method-lead">Авторская система, защищённая патентом. Она превращает размытую идею в проект, где проблема, цели и действия связаны между собой, — и именно это отличает заявки, которые поддерживают.</p>
     <div class="trees">
       <div class="tree reveal"><span class="tree-n">1</span><h3>Дерево проблем</h3><p>Разбираем причины и последствия, чтобы точно назвать, что именно вы решаете и для кого.</p></div>
@@ -599,14 +627,15 @@ const bookLd = {
       <div class="tree reveal"><span class="tree-n">3</span><h3>Дерево действий</h3><p>Выстраиваем шаги и приоритеты, из которых складываются план и бюджет проекта.</p></div>
     </div>
     <p style="margin-top:1.5rem"><a href="/3-trees/" style="color:var(--gold,#c9a45c)">Схема из книги и ключевые вопросы методологии →</a></p>
+    </details>
   </div>
 </section>
 
 <!-- AUTHOR -->
-<section class="bk-section" style="padding-top:0">
+<section class="fold-sec">
   <div class="bk-wrap">
-    <span class="bk-tag">Автор</span>
-    <h2 class="bk-title">Об <em>авторе</em></h2>
+    <details class="fold">
+      <summary><span class="bk-tag">Автор</span><span class="fold-t">Об <em>авторе</em></span></summary>
     <div class="author">
       <div class="author-l">
         <div class="author-head">
@@ -633,6 +662,7 @@ const bookLd = {
         </ul>
       </div>
     </div>
+    </details>
   </div>
 </section>
 
@@ -659,7 +689,7 @@ const bookLd = {
     <div class="final-in">
       <div>
         <h2>Книга уже <em>в продаже — 1 900 сом</em></h2>
-        <p>Напишите в WhatsApp или Telegram, договоримся о доставке. {promo && <b data-promo>До 10 января доставка по Кыргызстану бесплатно. </b>}И не забудьте про подарок: месяц Fundan по чеку.</p>
+        <p>Напишите в WhatsApp или Telegram, договоримся о доставке. {promo && <b data-promo>До 10 января доставка по Кыргызстану бесплатно. </b>}В подарок месяц Fundan: код пришлем после оплаты.</p>
       </div>
       <div class="final-r">
         <a data-track="order_book" data-order-wa href={ORDER_WA} target="_blank" rel="noopener" class="btn-gold">Заказать в WhatsApp →</a>
@@ -699,6 +729,12 @@ const bookLd = {
 
   document.getElementById('clist-more')!.addEventListener('click', (e) => {
     document.getElementById('clist')!.classList.add('all');
+    (e.currentTarget as HTMLElement).remove();
+  });
+
+  document.getElementById('rev-more')!.addEventListener('click', (e) => {
+    document.getElementById('rev-grid')!.classList.add('all');
+    document.querySelectorAll('#rev-grid .reveal').forEach(c => c.classList.add('visible'));
     (e.currentTarget as HTMLElement).remove();
   });
 

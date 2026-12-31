@@ -12,16 +12,18 @@
   <button type="submit" class="btn btn-accent" data-track="order_book_form">Оставить заявку</button>
 </form>
 <script is:inline>
-  // Код партнера из ссылки ?ref=КОД помним 30 дней и отправляем вместе с заявкой.
+  // Код партнера из ссылки ?ref=КОД и последнюю прочитанную статью помним 30 дней.
   (function () {
     try {
-      var k = 'azat_ref', m = 30 * 864e5, v = new URLSearchParams(location.search).get('ref');
-      if (v && /^[A-Za-z0-9_-]{1,20}$/.test(v)) localStorage.setItem(k, JSON.stringify({ v: v, t: Date.now() }));
-      var s = JSON.parse(localStorage.getItem(k) || 'null');
-      if (!(s && Date.now() - s.t < m)) return;
-      document.querySelectorAll('.order-form input[name="ref"]').forEach(function (i) { i.value = s.v; });
-      // тот же код дописываем в готовое сообщение WhatsApp (кнопки есть по всей странице)
-      var add = function () { document.querySelectorAll('a[data-order-wa]').forEach(function (l) { if (l.href.indexOf('%0A') < 0) l.href += encodeURIComponent('\nКод партнера: ' + s.v); }); };
+      var m = 30 * 864e5, v = new URLSearchParams(location.search).get('ref');
+      var read = function (k) { var x = JSON.parse(localStorage.getItem(k) || 'null'); return x && Date.now() - x.t < m && /^[A-Za-z0-9_-]{1,80}$/.test(x.v) ? x.v : ''; };
+      if (v && /^[A-Za-z0-9_-]{1,20}$/.test(v)) localStorage.setItem('azat_ref', JSON.stringify({ v: v, t: Date.now() }));
+      var ref = read('azat_ref'), post = read('azat_post');
+      if (ref) document.querySelectorAll('.order-form input[name="ref"]').forEach(function (i) { i.value = ref; });
+      // статью и код партнера дописываем в готовое сообщение WhatsApp (кнопки есть по всей странице)
+      var extra = (post ? '\nСтатья: ' + post : '') + (ref ? '\nКод партнера: ' + ref : '');
+      if (!extra) return;
+      var add = function () { document.querySelectorAll('a[data-order-wa]').forEach(function (l) { if (!l.dataset.extra) { l.dataset.extra = '1'; l.href += encodeURIComponent(extra); } }); };
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
     } catch (e) {}
   })();
