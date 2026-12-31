@@ -96,6 +96,9 @@ const icons: Record<string, string> = {
   .share-list svg { width: 20px; height: 20px; display: block; }
   .share-list a:hover, .share-list button:hover { border-color: var(--accent); color: var(--accent); }
   .share-note { font-size: 0.8rem; color: var(--ink-muted); margin-top: 0.7rem; }
+  .reuse { font-size: 0.9rem; color: var(--ink-muted); margin-top: 1rem; }
+  .reuse button { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.8rem; margin: 0.3rem 0.4rem 0.3rem 0; cursor: pointer; }
+  .reuse a { color: var(--accent); }
   .next-step { max-width: 720px; margin: 0 0 3rem; padding: 1.75rem; background: #0F2A1E; color: #F1FAF4; }
   .next-step b { display: block; font-family: var(--serif); font-size: 1.4rem; font-weight: 500; margin-bottom: 0.5rem; }
   .next-step p { font-size: 0.95rem; line-height: 1.7; color: rgba(241,250,244,0.75); margin-bottom: 1.1rem; }
@@ -167,6 +170,7 @@ const icons: Record<string, string> = {
       <button type="button" data-copy={shareUrl} data-track="share_copy_link" aria-label="Скопировать ссылку" title="Скопировать ссылку" set:html={icons.copy} />
     </div>
     <p class="share-note">Instagram и Discord не открывают окно для отправки, поэтому нажмите кнопку — ссылка скопируется, и её можно вставить в пост или чат.</p>
+    <p class="reuse">Информацию из статьи можно брать в свои материалы, поставив прямую ссылку на эту страницу. <button type="button" data-copy={`Источник: Азат Исраилов, «${post.data.title}», ${shareUrl}`} data-track="copy_attribution">Скопировать подпись со ссылкой</button> <a href="/contact/#materials">Условия</a></p>
   </div>
 
   <script is:inline>

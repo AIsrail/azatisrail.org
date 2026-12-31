@@ -223,6 +223,10 @@ const ldJson = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
     .footer-links a { font-size: 0.85rem; color: var(--ink-muted); text-decoration: none; transition: color 0.18s; }
     .footer-links a:hover { color: var(--accent); }
 
+    .footer-note { max-width: 1120px; margin: 0 auto; padding: 0 3rem 1.6rem; font-size: 0.85rem; color: var(--ink-muted); }
+    .footer-note a { color: var(--accent); }
+    @media (max-width: 768px) { .footer-note { padding: 0 1.25rem 1.5rem; } }
+
     /* UTILS */
     .wrap { max-width: 1120px; margin: 0 auto; padding: 0 3rem; }
     .page-tag { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.5rem; display: block; font-weight: 600; }
@@ -296,7 +300,9 @@ const ldJson = JSON.stringify({ '@context': 'https://schema.org', '@graph': grap
         {footerLinks.map(([label, href]) => <li><a href={href} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener' : undefined}>{label}</a></li>)}
       </ul>
     </footer>
-  </div>
+    <p class="footer-note">{lang === 'en'
+      ? <>You are welcome to use information from this site with a direct link to the page. Open to cooperation: <a href="mailto:azat@azatisrail.org">azat@azatisrail.org</a></>
+      : <>Информацию с сайта можно брать, поставив <a href="/contact/#materials">прямую ссылку на страницу</a>. <a href="/contact/#cooperation">Открыт для сотрудничества</a>.</>}</p>  </div>
 
   <script>
 

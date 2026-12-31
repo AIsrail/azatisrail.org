@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Контакты" description="Как связаться с Азатом Исраиловым: консультации по грантам и фандрайзингу, тренинги, бизнес-консалтинг. Бишкек и онлайн по всей Центральной Азии.">
 <style>
-  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--border); min-height: calc(100vh - 120px); }
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid var(--border); }
   .cl { padding: 4rem 3rem 4rem 0; border-right: 1px solid var(--border); }
   .cr { padding: 4rem 0 4rem 3rem; }
   .ctitle { font-family: var(--serif); font-size: clamp(1.8rem,3.5vw,2.8rem); font-weight: 500; line-height: 1.15; margin-bottom: 1.25rem; }
@@ -22,6 +22,13 @@ import Base from '../layouts/Base.astro';
   textarea.fc { resize: vertical; min-height: 110px; }
   .fsub { background: var(--ink); color: var(--bg); border: none; padding: 1rem 2rem; font-family: var(--sans); font-size: 0.82rem; font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: background 0.22s; align-self: flex-start; }
   .fsub:hover { background: var(--accent); }
+  .more { max-width: 760px; padding: 3.5rem 0 0; scroll-margin-top: 80px; }
+  .more:last-child { padding-bottom: 4rem; }
+  .more h2 { font-size: 1.7rem; margin-bottom: 0.9rem; line-height: 1.2; }
+  .more p { margin-bottom: 0.9rem; }
+  .more ul { padding-left: 1.3rem; margin-bottom: 1.3rem; }
+  .more li { margin-bottom: 0.3rem; }
+  .more > p > a:not(.btn) { color: var(--accent); }
   @media(max-width:768px){ .contact-grid { grid-template-columns: 1fr; } .cl { border-right: none; padding: 2rem 0; } .cr { padding: 2rem 0; } .frow { grid-template-columns: 1fr; } }
 </style>
 <div class="wrap" style="padding-top:1px">
@@ -29,7 +36,7 @@ import Base from '../layouts/Base.astro';
     <div class="cl">
       <p class="page-tag" style="margin-bottom:0.75rem">Связаться</p>
       <h1 class="ctitle">Начнём с <em>разговора</em></h1>
-      <p class="cdesc">Расскажите о задаче — и мы найдём подходящий формат работы. Можно прийти без готового ТЗ.</p>
+      <p class="cdesc">Расскажите о задаче, и мы найдём подходящий формат работы. Можно прийти без готового ТЗ. Открыт для сотрудничества.</p>
       <div class="clinks">
         <a href="https://wa.me/996559271827" class="clink"><span class="clbl">WhatsApp</span>Написать</a>
         <a href="mailto:azat@azatisrail.org" class="clink"><span class="clbl">Email</span>azat@azatisrail.org</a>
@@ -65,5 +72,25 @@ import Base from '../layouts/Base.astro';
       </form>
     </div>
   </div>
+
+  <section class="more" id="cooperation">
+    <h2>Открыт для <em>сотрудничества</em></h2>
+    <p>Приглашаю организации, программы развития, вузы, бизнес-ассоциации, банки, СМИ и авторов. Что можно сделать вместе:</p>
+    <ul>
+      <li>тренинги и вебинары для вашей команды или аудитории;</li>
+      <li>экспертиза и разбор заявок, участие в жюри и менторство;</li>
+      <li>совместные статьи, интервью, выступления;</li>
+      <li>партнерские программы вокруг книги и проектов;</li>
+      <li>ваш вариант: напишите, обсудим.</li>
+    </ul>
+    <p><a data-track="whatsapp_cooperation" href="https://wa.me/996559271827?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%9F%D1%80%D0%B5%D0%B4%D0%BB%D0%B0%D0%B3%D0%B0%D1%8E%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D1%82%D0%B2%D0%BE%3A%20" class="btn btn-accent" target="_blank" rel="noopener">Предложить сотрудничество →</a></p>
+  </section>
+
+  <section class="more" id="materials">
+    <h2>Можно брать информацию <em>с сайта</em></h2>
+    <p>Используйте, цитируйте и пересказывайте информацию из статей в своих материалах, постах и на занятиях. Условие одно: поставьте прямую активную ссылку на azatisrail.org, а лучше на ту страницу, откуда взяли.</p>
+    <p>Пример подписи: «Источник: Азат Исраилов, https://azatisrail.org/posts/grant-writing-mistakes/».</p>
+    <p>На книгу, ее иллюстрации и методологию «3 Дерева»® это разрешение не распространяется: для них нужно письменное согласие. <a href="mailto:azat@azatisrail.org">Напишите мне</a>.</p>
+  </section>
 </div>
 </Base>
